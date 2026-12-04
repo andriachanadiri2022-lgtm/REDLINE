@@ -57,8 +57,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Vary': 'Origin', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ token: TOKEN, port: PORT, ips: ips.map(i => i.ip), url: ips.length ? `http://${ips[0].ip}:${PORT}/c#${TOKEN}` : null }));
   }
-  if (p === '/game.js' || /^\/(assets|vendor)\/[a-zA-Z0-9_-]+(?:\.min)?\.(js|css|webp|png|jpeg)$/.test(p)) {
-    const types = { '.js':'application/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.jpeg':'image/jpeg' };
+  if (p === '/game.js' || /^\/(assets|vendor)\/[a-zA-Z0-9_-]+(?:\.min)?\.(js|css|webp|png|jpeg|svg|glb)$/.test(p)) {
+    const types = { '.js':'application/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.jpeg':'image/jpeg', '.svg':'image/svg+xml', '.glb':'model/gltf-binary' };
     return sendFile(res,path.join(DIR,p.slice(1)),types[path.extname(p)]);
   }
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Access-Control-Allow-Methods': 'GET,POST' }); return res.end(); }
