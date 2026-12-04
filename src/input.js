@@ -41,6 +41,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && !inMenu) cycleView(); if (e.code === 'KeyV') { nextCar(); $('cn').textContent = CAR.n; } if (e.code === 'Escape') { if($('fullMap').classList.contains('on'))$('fullMap').classList.remove('on');else if(INSP.on)showroom(false);else if(touring && $('menu').classList.contains('title-settings'))$('titleBack').click();else if(inMenu && !touring)play();else openMenu(); } if (e.code === 'KeyF') uprightCar(); if (e.code === 'BracketLeft') camDist = Math.max(5, camDist - 0.5); if (e.code === 'BracketRight') camDist = Math.min(13, camDist + 0.5); if (e.code === 'KeyR') resetCar(); if (e.code === 'KeyN' && !inMenu) { tod = (tod + 0.25) % 1; $('timeChoice').value='cycle';todHold=false; } if (e.code === 'KeyM') $('fullMap').classList.toggle('on');
 });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
-const ctl = { up: 0, down: 0, left: 0, right: 0, space: 0, hb: 0 };
-const readKeys = () => { ctl.up = keys[bindings.up] || keys.ArrowUp; ctl.down = keys[bindings.down] || keys.ArrowDown; ctl.left = keys[bindings.left] || keys.ArrowLeft; ctl.right = keys[bindings.right] || keys.ArrowRight; ctl.space = 0; ctl.nos = keys.ShiftLeft || keys.ShiftRight; ctl.hb = keys.Space; RC.merge(); };
+const ctl = { up: 0, down: 0, left: 0, right: 0, space: 0, hb: 0, keyBrake: 0 };
+const readKeys = () => { ctl.up = keys[bindings.up] || keys.ArrowUp; ctl.down = keys[bindings.down]; ctl.keyBrake = keys.ArrowDown; ctl.left = keys[bindings.left] || keys.ArrowLeft; ctl.right = keys[bindings.right] || keys.ArrowRight; ctl.space = 0; ctl.nos = keys.ShiftLeft || keys.ShiftRight; ctl.hb = keys.Space; RC.merge(); };
 

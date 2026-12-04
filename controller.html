@@ -107,6 +107,14 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
 #settingsNote{min-height:16px;padding:0 13px 10px;color:#aab8b6;font:10px/1.3 monospace}
 #settingsNote.error{color:#ff8279}
 @media(max-width:520px){.settingsGrid{grid-template-columns:1fr}.settingsCard{max-height:96%}.settingsHead{padding:10px 12px}}
+#phoneMap{position:absolute;top:7px;right:7px;z-index:2;width:clamp(58px,36%,86px);aspect-ratio:1;border:2px solid #c5d6d1;border-radius:50%;overflow:hidden;background:#102126;box-shadow:0 3px 14px #000b,0 0 0 3px #14201f;pointer-events:none}
+#phoneMap canvas{display:block;width:100%;height:100%}
+#phoneMap .mapTag{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);padding:2px 5px;border:1px solid #ffffff36;border-radius:99px;background:#0b1112d9;color:#b8d1c9;font:700 6px/1 monospace;letter-spacing:.13em;white-space:nowrap}
+#acc .fill{background:linear-gradient(0deg,#37c9a0d9,#83f2cf66)}
+#brk .fill{background:linear-gradient(0deg,#e9443acc,#ff8e7755)}
+#acc{border-bottom-color:#68d7b4}
+#brk{border-bottom-color:#f17b6c}
+.pedal.on span{color:#fff;text-shadow:0 0 9px currentColor}
 </style></head><body>
 <div class="app" id="app">
  <div class="stat"><div class="logo">RED<span>LINE</span></div><div><span id="car">—</span> · CAM <b id="cam">—</b></div><div id="conn"><i id="dot"></i><span id="ctxt">CONNECTING</span></div><button id="settingsOpen" type="button">SETUP</button></div>
@@ -121,7 +129,7 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
   <text y="8" text-anchor="middle" font-family="Arial" font-weight="900" font-style="italic" font-size="22" fill="#fff">R</text>
   <g fill="#ff2a36"><circle cx="-62" cy="-2" r="3"/><circle cx="62" cy="-2" r="3"/></g></svg></div>
  <div class="mid">
-  <div class="pnl dash"><svg id="dial" viewBox="-150 -150 300 300"></svg></div>
+  <div class="pnl dash"><svg id="dial" viewBox="-150 -150 300 300"></svg><div id="phoneMap" role="img" aria-label="Live minimap"><canvas id="phoneMapCanvas" width="160" height="160" aria-hidden="true"></canvas><span class="mapTag">LIVE MAP</span></div></div>
   <div class="gears" id="gears"><button class="btn" data-g="P">P</button><button class="btn" data-g="R">R</button><button class="btn" data-g="N">N</button><button class="btn" data-g="D">D</button></div>
   <div class="cams"><button class="btn" id="camB"><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 5h4l2-2h6l2 2h5v10H2z M15 10a3 3 0 1 0-6 0a3 3 0 0 0 6 0"/></svg>Camera</button><button class="btn" id="lightB" aria-label="Cycle headlights"><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M11 4q-7 0-7 5t7 5z M14 4h7 M14 8h7 M14 12h7"/></svg><small id="lightMode">AUTO</small></button><button class="btn" id="hornB"><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M3 7h5l8-4v12l-8-4H3z M19 6q3 3 0 6"/></svg>Horn</button></div>
  </div>
@@ -185,7 +193,7 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LOCK=135;                     // steering wheel rotation (degrees) for full lock
 const S={s:0,a:0,b:0,h:0,k:0,g:'D'}; // live input state (s: -1 left .. +1 right)
-let T={v:0,r:1000,rl:7000,gl:'N',st:0,sg:'D',cm:'—',c:'—',pz:0,cfg:{}}, telAt=0;
+let T={v:0,r:1000,rl:7000,gl:'N',st:0,sg:'D',cm:'—',c:'—',x:0,z:0,hd:0,pz:0,cfg:{}}, telAt=0;
 /* ---------- dial ---------- */
 (function(){const d=$('dial'),NS='http://www.w3.org/2000/svg';let h='';const P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],A0=135*Math.PI/180,SW=270*Math.PI/180;
  h+='<circle r="146" fill="#0b0c0f" stroke="#ffffff18"/><circle r="104" fill="#07080a" stroke="#ffffff10"/>';
@@ -200,6 +208,14 @@ let dispV=0,dispR=1000,wheelDeg=0,drag=null;
 function paintDial(){const v=clamp(dispV,0,320);ndl.setAttribute('transform',`rotate(${-135+v/320*270})`);spdT.textContent=Math.round(dispV);
  const f=clamp(dispR/T.rl,0,1.02)*30;rsegs.forEach((s,i)=>{const on=i<f;s.setAttribute('stroke',on?(i>=25?'#ff2a36':i>=20?'#ffb020':'#f4f6fa'):'#ffffff16');});
  rpmT.textContent=Math.round(dispR/10)*10+' RPM';gearT.textContent=T.gl||'N';}
+const mapCanvas=$('phoneMapCanvas'),mapCtx=mapCanvas.getContext('2d'),mapImage=new Image();let mapReady=false,lastMapDraw=0;
+mapImage.onload=()=>{mapReady=true;paintMap()};mapImage.src='/assets/island.webp';
+function paintMap(){
+ const size=mapCanvas.width,center=size/2,x=Number(T.x)||0,z=Number(T.z)||0,hd=Number(T.hd)||0,s=(size-12)/6000,cy=Math.cos(hd),sy=Math.sin(hd);
+ mapCtx.clearRect(0,0,size,size);mapCtx.fillStyle='#102126';mapCtx.fillRect(0,0,size,size);
+ if(mapReady){mapCtx.save();mapCtx.setTransform(-cy*s,-sy*s,sy*s,-cy*s,center+(cy*x-sy*z)*s,center+(sy*x+cy*z)*s);mapCtx.drawImage(mapImage,-3000,-3000,6000,6000);mapCtx.restore()}
+ mapCtx.save();mapCtx.translate(center,center);mapCtx.shadowColor='#65f0c4aa';mapCtx.shadowBlur=12;mapCtx.fillStyle='#f4fffc';mapCtx.beginPath();mapCtx.arc(0,0,7,0,Math.PI*2);mapCtx.fill();mapCtx.shadowBlur=0;mapCtx.fillStyle='#30d9aa';mapCtx.strokeStyle='#071110';mapCtx.lineWidth=1.5;mapCtx.beginPath();mapCtx.moveTo(0,-11);mapCtx.lineTo(6,7);mapCtx.lineTo(0,4);mapCtx.lineTo(-6,7);mapCtx.closePath();mapCtx.fill();mapCtx.stroke();mapCtx.restore();
+}
 /* ---------- connection ---------- */
 let ws=null,token=null,retry=0,rt=null,linked=false,gameUp=false,stop=false,rtt=0,lastSend=0,seq=0,sent=null,hbT=0;
 const hashTok=(location.hash||'').replace('#','').trim();
@@ -281,9 +297,9 @@ wb.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;const a=angOf
 const wEnd=e=>{if(e.pointerId!==drag)return;drag=null;wb.dataset.d='';S.s=0;send(true)};
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>wb.addEventListener(n,wEnd));
 /* ---------- pedals ---------- */
-function setPedal(id,v){const el=$(id);el.querySelector('.fill').style.height=(v*100)+'%';el.classList.toggle('on',v>0);if(id==='acc')S.a=v;else S.b=v}
+function setPedal(id,v){const el=$(id);el.querySelector('.fill').style.height=(v*100)+'%';el.classList.toggle('on',v>0);if(id==='acc')S.b=v;else S.a=v}
 function pedal(id){const el=$(id);let pid=null;
- const val=e=>{const r=el.getBoundingClientRect(),rel=matchMedia("(orientation:portrait)").matches?1-(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;return +clamp(0.3+0.7*rel/0.7,0.3,1).toFixed(2)};   // touch lower on the pedal = more pressure
+ const val=e=>{const r=el.getBoundingClientRect(),rel=matchMedia("(orientation:portrait)").matches?1-(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;return +clamp(rel,0,1).toFixed(2)};   // pressure increases toward the pedal's lower edge
  el.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;el.setPointerCapture(pid);setPedal(id,val(e));send(true);e.preventDefault()});
  el.addEventListener('pointermove',e=>{if(e.pointerId===pid){setPedal(id,val(e));send(false)}});
  const up=e=>{if(e.pointerId!==pid)return;pid=null;setPedal(id,0);send(true)};['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,up));}
@@ -303,6 +319,7 @@ paintGears();
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const fresh=now-telAt<600;
  const tv=fresh?T.v:0,tr=fresh?T.r:1000,k=1-Math.exp(-dt*14);dispV+=(tv-dispV)*k;dispR+=(tr-dispR)*k;paintDial();
+ if(now-lastMapDraw>100){lastMapDraw=now;paintMap()}
  if(drag===null){const target=(fresh?T.st:0)*LOCK;wheelDeg+=(target-wheelDeg)*(1-Math.exp(-dt*18))}
  wh.style.transform=`rotate(${wheelDeg.toFixed(2)}deg)`;send(false);}
 requestAnimationFrame(frame);

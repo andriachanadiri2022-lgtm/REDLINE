@@ -2770,8 +2770,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && !inMenu) cycleView(); if (e.code === 'KeyV') { nextCar(); $('cn').textContent = CAR.n; } if (e.code === 'Escape') { if($('fullMap').classList.contains('on'))$('fullMap').classList.remove('on');else if(INSP.on)showroom(false);else if(touring && $('menu').classList.contains('title-settings'))$('titleBack').click();else if(inMenu && !touring)play();else openMenu(); } if (e.code === 'KeyF') uprightCar(); if (e.code === 'BracketLeft') camDist = Math.max(5, camDist - 0.5); if (e.code === 'BracketRight') camDist = Math.min(13, camDist + 0.5); if (e.code === 'KeyR') resetCar(); if (e.code === 'KeyN' && !inMenu) { tod = (tod + 0.25) % 1; $('timeChoice').value='cycle';todHold=false; } if (e.code === 'KeyM') $('fullMap').classList.toggle('on');
 });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
-const ctl = { up: 0, down: 0, left: 0, right: 0, space: 0, hb: 0 };
-const readKeys = () => { ctl.up = keys[bindings.up] || keys.ArrowUp; ctl.down = keys[bindings.down] || keys.ArrowDown; ctl.left = keys[bindings.left] || keys.ArrowLeft; ctl.right = keys[bindings.right] || keys.ArrowRight; ctl.space = 0; ctl.nos = keys.ShiftLeft || keys.ShiftRight; ctl.hb = keys.Space; RC.merge(); };
+const ctl = { up: 0, down: 0, left: 0, right: 0, space: 0, hb: 0, keyBrake: 0 };
+const readKeys = () => { ctl.up = keys[bindings.up] || keys.ArrowUp; ctl.down = keys[bindings.down]; ctl.keyBrake = keys.ArrowDown; ctl.left = keys[bindings.left] || keys.ArrowLeft; ctl.right = keys[bindings.right] || keys.ArrowRight; ctl.space = 0; ctl.nos = keys.ShiftLeft || keys.ShiftRight; ctl.hb = keys.Space; RC.merge(); };
 
 
 /* ================= VEHICLE DYNAMICS ================= */
@@ -2844,7 +2844,7 @@ function drive(dt) {
   st.slope=grade;
   const bst = ctl.nos && st.nos > 0.01 && ctl.up; st.nos = clamp(st.nos + (bst ? -0.25 : 0.05) * dt, 0, 1);
   let thr = 0, brake = 0;
-  if (ctl.space || ctl.rbk) brake = 1;
+  if (ctl.space || ctl.rbk || ctl.keyBrake) brake = 1;
   else if (ctl.down) { if (fwd > 0.65) brake = 1; else thr = -1; }
   else if (ctl.up) { if (fwd < -0.65) brake = 1; else thr = 1; }
   if (burnout) { thr = 1; brake = 1; }
@@ -5306,7 +5306,7 @@ function makeQR(text, ecc) {
   function merge() {
     ctl.ax = null; ctl.thA = null; ctl.rbk = 0; ctl.rbkA = 1; ctl.neu = 0; R.horn = 0;
     if (inMenu || !R.pad || performance.now() - lastIn > 600) return;     // stale > 600 ms => all phone inputs released
-    const kbDrive = ctl.up || ctl.down || ctl.space;
+    const kbDrive = ctl.up || ctl.down || ctl.space || ctl.keyBrake;
     if (!(ctl.left || ctl.right)) ctl.ax = -inp.s;                           // phone: right = +, game: left = +
     if (inp.k) ctl.hb = 1; R.horn = inp.h;
     if (kbDrive) return;
@@ -5320,7 +5320,8 @@ function makeQR(text, ecc) {
     if (!R.pad) { if(performance.now()-lastTelT>2400){ws.send('{"t":"heartbeat"}');lastTelT=performance.now();}return; }
     const rev = st.fwd < -0.5 || (ctl.down && st.fwd < 0.5), gl = R.gear === 'P' ? 'P' : rev ? 'R' : R.gear === 'N' ? 'N' : 'D' + st.g;
     const cfg = { weather:$('weatherChoice').value,time:$('timeChoice').value,traffic:$('trafficChoice').value,mode: $('mode').value, abs: $('aabs').checked, tc: $('atc').checked, esc: $('aesc').checked, steer: $('ast').checked, paint: $('pnt').value, customPaint: $('pntc').value, livery: +$('liv').value, camera: selectedView, cd: +$('cd').value, ch: +$('ch').value, vol: +$('vol').value, gfx: +$('gfx').value, auto: $('auto').checked, rs: +$('rs').value, vd: +$('vd').value, cdn: +$('cdn').value, shd: +$('shd').value, rfl: +$('rfl').value, ani: +$('ani').value, track: $('trk').value };
-    const m = JSON.stringify({ t: 'tel', v: Math.round(Math.abs(st.fwd) * 3.6), r: Math.round(st.rpm / 10) * 10, rl: Math.round(CAR.rl), gl, st: +(-st.steer).toFixed(3), sg: R.gear, cm: cfg.camera, c: String(CAR.n).slice(0, 24), light: LS.mode, pz: inMenu ? 1 : 0, cfg });
+    const position = body.translation(), forward = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+    const m = JSON.stringify({ t: 'tel', v: Math.round(Math.abs(st.fwd) * 3.6), r: Math.round(st.rpm / 10) * 10, rl: Math.round(CAR.rl), gl, st: +(-st.steer).toFixed(3), sg: R.gear, cm: cfg.camera, c: String(CAR.n).slice(0, 24), x: Math.round(position.x), z: Math.round(position.z), hd: +Math.atan2(forward.x, forward.z).toFixed(3), light: LS.mode, pz: inMenu ? 1 : 0, cfg });
     const now = performance.now(); if (m === lastTel && now - lastTelT < 250) return; lastTel = m; lastTelT = now; ws.send(m);
   }, 50);
   /* ---------- UI wiring ---------- */

@@ -68,7 +68,7 @@ function drive(dt) {
   st.slope=grade;
   const bst = ctl.nos && st.nos > 0.01 && ctl.up; st.nos = clamp(st.nos + (bst ? -0.25 : 0.05) * dt, 0, 1);
   let thr = 0, brake = 0;
-  if (ctl.space || ctl.rbk) brake = 1;
+  if (ctl.space || ctl.rbk || ctl.keyBrake) brake = 1;
   else if (ctl.down) { if (fwd > 0.65) brake = 1; else thr = -1; }
   else if (ctl.up) { if (fwd < -0.65) brake = 1; else thr = 1; }
   if (burnout) { thr = 1; brake = 1; }

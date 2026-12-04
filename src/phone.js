@@ -166,7 +166,7 @@ function makeQR(text, ecc) {
   function merge() {
     ctl.ax = null; ctl.thA = null; ctl.rbk = 0; ctl.rbkA = 1; ctl.neu = 0; R.horn = 0;
     if (inMenu || !R.pad || performance.now() - lastIn > 600) return;     // stale > 600 ms => all phone inputs released
-    const kbDrive = ctl.up || ctl.down || ctl.space;
+    const kbDrive = ctl.up || ctl.down || ctl.space || ctl.keyBrake;
     if (!(ctl.left || ctl.right)) ctl.ax = -inp.s;                           // phone: right = +, game: left = +
     if (inp.k) ctl.hb = 1; R.horn = inp.h;
     if (kbDrive) return;
@@ -180,7 +180,8 @@ function makeQR(text, ecc) {
     if (!R.pad) { if(performance.now()-lastTelT>2400){ws.send('{"t":"heartbeat"}');lastTelT=performance.now();}return; }
     const rev = st.fwd < -0.5 || (ctl.down && st.fwd < 0.5), gl = R.gear === 'P' ? 'P' : rev ? 'R' : R.gear === 'N' ? 'N' : 'D' + st.g;
     const cfg = { weather:$('weatherChoice').value,time:$('timeChoice').value,traffic:$('trafficChoice').value,mode: $('mode').value, abs: $('aabs').checked, tc: $('atc').checked, esc: $('aesc').checked, steer: $('ast').checked, paint: $('pnt').value, customPaint: $('pntc').value, livery: +$('liv').value, camera: selectedView, cd: +$('cd').value, ch: +$('ch').value, vol: +$('vol').value, gfx: +$('gfx').value, auto: $('auto').checked, rs: +$('rs').value, vd: +$('vd').value, cdn: +$('cdn').value, shd: +$('shd').value, rfl: +$('rfl').value, ani: +$('ani').value, track: $('trk').value };
-    const m = JSON.stringify({ t: 'tel', v: Math.round(Math.abs(st.fwd) * 3.6), r: Math.round(st.rpm / 10) * 10, rl: Math.round(CAR.rl), gl, st: +(-st.steer).toFixed(3), sg: R.gear, cm: cfg.camera, c: String(CAR.n).slice(0, 24), light: LS.mode, pz: inMenu ? 1 : 0, cfg });
+    const position = body.translation(), forward = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+    const m = JSON.stringify({ t: 'tel', v: Math.round(Math.abs(st.fwd) * 3.6), r: Math.round(st.rpm / 10) * 10, rl: Math.round(CAR.rl), gl, st: +(-st.steer).toFixed(3), sg: R.gear, cm: cfg.camera, c: String(CAR.n).slice(0, 24), x: Math.round(position.x), z: Math.round(position.z), hd: +Math.atan2(forward.x, forward.z).toFixed(3), light: LS.mode, pz: inMenu ? 1 : 0, cfg });
     const now = performance.now(); if (m === lastTel && now - lastTelT < 250) return; lastTel = m; lastTelT = now; ws.send(m);
   }, 50);
   /* ---------- UI wiring ---------- */
