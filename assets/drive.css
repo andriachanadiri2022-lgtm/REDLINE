@@ -1,0 +1,45 @@
+:root{--red:#ff5948;--ink:#10171b;--paper:#f5f1e9;--line:#a2afb139;--mono:Consolas,"Courier New",monospace}
+#tourTitle{background:linear-gradient(0deg,#081118ed,transparent 69%),linear-gradient(90deg,#07111742,transparent 68%);color:var(--paper)}
+.tourContent{bottom:10vh;left:6vw;width:88vw}
+#tourPlace{font:700 12px var(--mono);letter-spacing:.19em;margin-bottom:14px}
+.tourContent h1{font-size:clamp(68px,12.4vw,184px);letter-spacing:-.083em;line-height:.85}
+.tourContent h1 span,.mp h2 span{color:var(--red)}
+.tourActions{gap:0;margin-top:24px;align-items:stretch}
+.tourActions button,.tourContent #tourSetup,.tourContent #tourStart{margin:0;min-width:0;border:0;border-radius:0;padding:16px 25px;background:#172127ed;color:var(--paper);border-right:1px solid var(--line);font:700 11px var(--mono);letter-spacing:.1em}
+.tourContent #tourStart{min-width:145px;text-align:left;background:var(--red);color:#12181a}.tourContent #tourStart span{float:right;font-size:18px;line-height:12px}
+.tourActions button:hover,.tourContent #tourSetup:hover{background:#37484e;transform:none}
+.tourRule{position:absolute;bottom:5vh;left:6vw;width:88vw;height:1px;background:linear-gradient(90deg,#ff5948 0 11%,#e4ede955 11% 100%)}
+#menu .mp{width:min(434px,calc(100vw - 24px));padding:22px 24px 14px;background:linear-gradient(130deg,#19252af8,#0b1116fa);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:2px;scrollbar-color:#516067 #151d22;scrollbar-width:thin}
+#menu .mp h2{font:italic 900 32px/.95 Arial,sans-serif;letter-spacing:-.07em}
+#menu .intro{font:650 10px/1.4 var(--mono);letter-spacing:.15em;color:#aebec2;margin-top:7px}
+#menu .tabs{background:transparent;border-radius:0;border-bottom:1px solid var(--line);gap:4px}
+#menu .tabs button{border-radius:0;color:#aab8be}#menu .tabs button[aria-pressed=true]{background:transparent;color:#fff;box-shadow:inset 0 -2px var(--red)}
+#menu .gDet,#menu .gCard{background:#ffffff04;border-radius:2px;border-color:var(--line)}
+#menu label.gRow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.04em;color:#c8d3d2}
+#menu label.gRow select,#menu label.gRow input{max-width:60%}
+#menu button,#menu select,#menu input{accent-color:var(--red)}#menu button,#menu select{border-radius:3px}
+#menu .gSpec{display:flex;justify-content:space-between;gap:8px;padding:12px 0}#menu .gSpec>div{display:grid;gap:4px}
+.eventBrief{font:12px/1.5 system-ui,sans-serif;color:#b9c6cb}
+#keyBindings{display:grid;grid-template-columns:1fr 1fr;gap:6px}#keyBindings button{display:flex;align-items:center;justify-content:space-between;font-size:12px}#keyBindings kbd{color:#ffb59f}
+#hud #info{top:18px;left:18px;padding:11px 16px;border:0;border-left:3px solid var(--red);border-radius:0;background:linear-gradient(90deg,#0b141cea,#111b21bb);opacity:1}
+.vehicleName{font:italic 800 16px/1.25 Arial,sans-serif;letter-spacing:-.02em}
+.driveSummary{display:flex;gap:10px;padding-top:4px;color:#ccd5d4;font:700 9px/1.4 var(--mono);letter-spacing:.10em;text-transform:uppercase}
+.systemsReadout{display:none;max-width:235px;padding-top:10px;gap:4px 12px;grid-template-columns:auto auto;font:10px/1.4 var(--mono)}
+#hud:has(#ctrlBtn[aria-pressed=true]) .systemsReadout{display:grid}
+#hud #tdBtn{left:auto;right:126px;top:18px;transform:none}
+#xpHud{left:50%;top:18px;background:#14212be0;color:#ebf1ef}
+#hud #gauge{width:224px;padding:10px 14px 12px;border:0;border-right:3px solid var(--red);border-radius:2px;background:linear-gradient(120deg,#101a20c9,#0c131aef);box-shadow:none}
+#gauge .timing{font:700 9px/1.4 var(--mono);letter-spacing:.14em}
+.dashLights{display:flex;align-items:center;justify-content:space-between;margin-top:7px;font:700 9px/1 var(--mono);color:#819097}
+.dashLights span.lit{color:#8af7b6;text-shadow:0 0 8px #6beaa0}#dashPark.lit{color:#ff8b69;text-shadow:none}
+.clusterTitle{font-size:8px;letter-spacing:.08em;margin-top:6px}
+#gauge .speedDial{width:100%;height:116px}#gauge .speedRead{bottom:1px}#gauge .speedRead #spd{font-size:38px}
+#gauge .clusterFoot{padding-top:6px;gap:10px}#gauge .gearBlock{height:35px;min-width:35px;border:0;border-right:1px solid var(--line);background:none}
+#gauge #gear{font-size:22px}#gauge #rpm i{height:6px}
+#eventHud{position:absolute;top:79px;left:50%;transform:translateX(-50%);padding:9px 17px;background:#10191feb;border-bottom:2px solid var(--red);text-align:center;font:11px/1.5 var(--mono);color:#d0d9d8}
+#eventHud b,#eventHud span{display:block}#eventHud b{text-transform:uppercase;color:#fff;letter-spacing:.09em}
+#eventHud[hidden],#rcBadge[hidden]{display:none}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #ffb49a;outline-offset:2px}
+@media(max-width:700px){.tourContent{bottom:8vh}.tourActions{max-width:420px}.tourActions button,.tourContent #tourStart,.tourContent #tourSetup{padding:13px;min-width:0}.tourRule{bottom:4vh}#hud #gauge{width:174px;right:10px;bottom:10px}#gauge .speedDial{height:92px}#hud #info{left:8px;top:9px;padding:6px 9px}#hud #tdBtn{right:10px;top:52px}#xpHud{top:auto;bottom:10px;left:10px;transform:none}}
+@media(max-height:520px){#gauge .speedDial{height:80px}#hud #gauge{width:160px}#eventHud{top:57px}}
+@media(prefers-reduced-motion:reduce){.tourActions button,#menu,#menu .mp,#hud{transition:none}}

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>REDLINE &middot; Island Drive</title>
+<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="assets/game.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="xpHud"><b id="xpValue">0</b> XP<span id="xpEvent"></span></div>
+ <div id="vig"></div><div id="rcBadge" hidden></div><div class="panel" id="drift"><div id="dZone"></div><div id="dScore">0</div><div id="dMul">x1.0</div><div id="dQuality">READY</div><div class="dMeter"><i id="dMeterFill"></i></div><div id="dAng">ANGLE 0&deg;</div><div id="dTot">TOTAL 0 &middot; BEST 0</div></div><div class="panel" id="map"><canvas id="mm" width="170" height="170"></canvas></div>
+ <div class="panel" id="info"><div class="vehicleName" id="car"></div><div class="driveSummary"><span id="cam">CHASE</span><span id="tod"></span><span id="conditionHud"></span></div><div class="systemsReadout"><span>Tyres <b id="tyr"></b></span><span>Brakes <b id="brk"></b></span><span>Coolant <b id="coolant"></b></span><span>Fuel <b id="fuel"></b></span><span>Damage <b id="dmg"></b></span><span>NOS <b id="nos"></b></span><span>Lights <b id="lgt"></b> <b id="ind"></b></span></div></div>
+ <div class="panel" id="help" hidden><kbd>W</kbd> accelerate &nbsp; <kbd>S</kbd> brake / reverse &nbsp; <kbd>A</kbd><kbd>D</kbd> steer<br><kbd>Space</kbd> handbrake / drift &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>B</kbd> cinematic &nbsp; <kbd>T</kbd> rain &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>N</kbd> day / night &nbsp; <kbd>M</kbd> map<br><kbd>H</kbd> horn &nbsp; <kbd>V</kbd> switch car &nbsp; <kbd>Shift</kbd> NOS boost<br><kbd>L</kbd> headlights &nbsp; <kbd>Q</kbd><kbd>E</kbd> indicators &nbsp; <kbd>Z</kbd> hazards &nbsp; <kbd>I</kbd> showroom inspect (menu)</div>
+ <button id="ctrlBtn" type="button" tabindex="-1" aria-label="Show or hide controls" aria-pressed="false">CONTROLS</button>
+ <button id="tdBtn" type="button" tabindex="-1" aria-label="Toggle day or night">&#9790; NIGHT</button>
+  <div id="eventHud" hidden aria-live="polite"><b id="eventName"></b><span id="eventProgress"></span></div><div class="panel" id="gauge" aria-label="Live vehicle instruments">
+  <div class="timing"><span id="sessionMode">FREE DRIVE</span><span id="lapTime"></span></div>
+  <div class="dashLights"><span id="dashSignalL" aria-label="Left indicator">&#9664;</span><span id="dashLamp">LIGHTS</span><span id="dashPark">P BRAKE</span><span id="dashSignalR" aria-label="Right indicator">&#9654;</span></div><div class="clusterTitle"><span id="hudFuel">FUEL 100%</span><b id="driveMode">READY</b></div>
+  <div class="speedDial">
+   <svg viewBox="0 0 220 180" role="img" aria-label="Analog speedometer">
+    <circle class="dialTrack" cx="110" cy="88" r="70" stroke-dasharray="330 440" transform="rotate(135 110 88)"/>
+    <circle id="speedProgress" cx="110" cy="88" r="70" stroke-dasharray="330 440" stroke-dashoffset="330" transform="rotate(135 110 88)"/>
+    <g id="speedTicks"></g>
+    <g id="speedNeedle" transform="rotate(135 110 88)"><line x1="110" y1="88" x2="165" y2="88"/></g>
+    <circle class="dialHub" cx="110" cy="88" r="4"/>
+   </svg>
+   <div class="speedRead"><b id="spd">0</b><span id="unit">KM/H</span></div>
+  </div>
+  <div class="clusterFoot"><div class="gearBlock"><span>GEAR</span><b id="gear">N</b></div><div class="revBlock"><div id="rpmn"><span>ENGINE RPM</span><span id="rpmv">1000</span></div><div id="rpm"></div></div></div>
+ </div>
+</div>
+<style>
+#tourFade{position:fixed;inset:0;background:#08090a;z-index:8;pointer-events:none;opacity:0}#tourTitle{display:none;position:fixed;inset:0;z-index:18;pointer-events:none;color:#fff;background:linear-gradient(0deg,#071019dd,transparent 50%),linear-gradient(90deg,#07101955,transparent 60%);font-family:Barlow,Arial,sans-serif}.touring #tourTitle{display:block}.touring #menu,.touring #hud,.touring #perf{display:none!important}.tourContent{position:absolute;left:6vw;bottom:8vh}.tourContent h1{font:italic 950 clamp(54px,9vw,148px)/.83 Arial,sans-serif;letter-spacing:-.09em;margin:0 0 .24em}.tourContent h1 span{color:#ff473a}.tourContent button{pointer-events:auto;min-width:128px;padding:15px 24px;margin:7px 7px 0 0;color:white;background:#171d21d9;border:1px solid #ffffff60;border-radius:3px;font-weight:bold;font-size:15px}.tourContent #tourStart{background:#dd392e;border-color:#ed5648}#tourPlace{display:block;text-transform:uppercase;letter-spacing:.18em;font-size:13px;font-weight:bold}#xpHud{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:#10151be0;color:white;border-bottom:2px solid #fa5840;padding:6px 14px;font:700 12px monospace}#xpEvent{color:#ffd68a}
+</style>
+<div id="tourFade"></div><section id="tourTitle"><div class="tourContent"><span id="tourPlace">North Peak</span><h1>RED<span>LINE</span></h1>
+<div class="tourActions"><button id="tourStart">Drive <span aria-hidden="true">&#8599;</span></button><button id="tourGarage">Garage &amp; events</button><button id="tourSetup">Settings</button><button id="tourPhone">Pair phone</button></div></div>
+<div class="tourRule" aria-hidden="true"></div></section>
+<div id="load"><div id="routeArt" aria-hidden="true"></div><img id="routeCar" alt="" decoding="async"><div id="rainSheet" aria-hidden="true"></div><div class="lg"><div class="loadKicker"><i aria-hidden="true"></i> OPEN WORLD &nbsp; / &nbsp; LIVE SESSION</div><h1>RED<span>LINE</span></h1><p class="sub" id="routeCaption"></p><div class="bw" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div><div class="bl"><span id="msg">Initializing engine…</span><b id="pct">0%</b></div><div id="tip" class="tip">Hold Space and steer to drift</div></div></div>
+<style>#load{isolation:isolate;background:#111e2a}
+#load::before{display:none}
+#load.done{visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+#load.done *{animation-play-state:paused!important}
+#routeArt{position:absolute;inset:-1% -5%;background-image:var(--route);background-size:100% 100%}
+#routeCar{position:absolute;width:min(60vw,850px);right:6%;bottom:17%;filter:drop-shadow(0 6px 4px #060b0fbd);animation:ride 9s linear infinite;will-change:transform;backface-visibility:hidden}
+#load[data-film="midnight"] #routeCar{filter:brightness(.76) drop-shadow(0 6px 6px #000)}
+#rainSheet{position:absolute;inset:-30% -15%;display:none;background-image:repeating-linear-gradient(111deg,transparent 0 85px,#c2d9ed38 86px,transparent 87px 158px);mask-image:repeating-linear-gradient(0deg,transparent 0 30px,#000 32px 53px,transparent 66px 118px);animation:rainSweep .52s linear infinite;pointer-events:none}
+#load[data-film="rain"] #rainSheet{display:block}
+#load::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050b17ae,transparent 52%),linear-gradient(0deg,#050914e0,transparent 35%);pointer-events:none}
+#load .lg{position:absolute;z-index:2;left:5.5vw;bottom:7.2vh;text-align:left;width:min(420px,81vw)}
+#load .lg{padding:18px 22px 16px 25px;border-left:2px solid #ff573c;background:linear-gradient(100deg,#08101bd1,#08101b59 76%,transparent);box-shadow:0 16px 50px #02070c42;backdrop-filter:blur(5px)}
+#load .loadKicker{display:flex;align-items:center;gap:9px;margin-bottom:4px;color:#d4dce2;font:700 9px/1.3 monospace;letter-spacing:.2em}
+#load .loadKicker i{width:7px;height:7px;border-radius:50%;background:#ff573c;box-shadow:0 0 12px #ff573c;animation:loadPulse 1.4s ease-in-out infinite}
+#load .lg h1,.tourContent h1{font-family:Barlow,"Arial Black",Arial,sans-serif;font-weight:950;font-style:italic;letter-spacing:-.08em}
+#load .lg h1{font-size:clamp(54px,7vw,104px);line-height:.9;text-shadow:0 7px 28px #0008}
+#load .sub{font:600 12px/1.4 Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.18em;color:#e6ecee}
+#load .bw{height:4px;background:#e8f2ff30;margin-top:16px;border-radius:0}
+#load #bar{position:relative;background:linear-gradient(90deg,#ff493e,#ffad55);box-shadow:0 0 15px #ff553c75}
+#load .bl{letter-spacing:.06em;font-size:11px;color:#f6f7fb}
+#load .bl b{font:700 11px/1 monospace;color:#ffb36b}
+#load .tip{margin-top:10px;font-size:11px;color:#c2cbd2}
+@keyframes loadPulse{50%{opacity:.42;box-shadow:0 0 3px #ff573c}}
+@keyframes ride{0%{transform:translate3d(0,0,0) rotate(0)}25%{transform:translate3d(1.7%,-.2%,0) rotate(.12deg)}50%{transform:translate3d(0,0,0) rotate(0)}75%{transform:translate3d(-1.7%,.2%,0) rotate(-.12deg)}100%{transform:translate3d(0,0,0) rotate(0)}}
+@keyframes rainSweep{to{transform:translate3d(-40px,118px,0)}}
+#menu .mp{margin-left:clamp(16px,5vw,95px);width:min(400px,calc(100vw - 32px));background:linear-gradient(130deg,#19232aed,#0b1019f7);border:1px solid #bac9d333;border-top:3px solid #ff6543;border-radius:7px;backdrop-filter:none}
+#menu .tabs{gap:3px;border-bottom:0;background:#080e15;padding:4px;border-radius:6px}
+#menu .tabs button{border:0;border-radius:4px;padding:9px 4px}
+#menu .tabs button[aria-pressed=true]{background:#34414b;color:#fff}
+#menu .specStrip{padding:10px 0;gap:0}#menu .specStrip span{padding-left:10px;border-left:2px solid #a7c3d035}
+#menu #go,.tourContent #tourStart{background:#ff573c;color:#111820;font-weight:850;border:0;border-radius:4px;min-height:44px}
+#menu #cp,#menu #cnx{width:42px;height:40px;color:#fff}
+#menu #shwBtn,.tourContent #tourSetup{border-radius:4px}
+#hud .panel{backdrop-filter:none}
+#gauge{border-top:0;border-left:3px solid #ff573c;border-radius:5px;background:#0c131ce8}
+#perf{display:none}#perf.debug{display:block}
+@media(max-width:650px){#routeCar{width:82vw;bottom:23%;right:7%}#load .lg{bottom:6vh;padding:14px 16px 12px 19px;width:min(420px,88vw)}#load .lg h1{font-size:clamp(50px,14vw,76px)}.mp .sm{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#routeArt,#routeCar,#rainSheet,#load .loadKicker i{animation:none}}
+.tourContent{width:min(580px,88vw)}
+.tourKicker{margin:0 0 16px;color:#e3e8e9;font:700 10px/1.4 monospace;letter-spacing:.24em}
+.tourContent h1{margin-bottom:14px}
+#tourPlace{display:flex;align-items:center;gap:10px;color:#f5f6f1;font:700 11px/1.4 monospace;letter-spacing:.16em}
+#tourPlace::before{content:"";width:22px;height:2px;background:#ff573c}
+.tourIntro{max-width:390px;margin:12px 0 10px;color:#c3ccce;font-size:13px;line-height:1.55}
+.tourActions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.tourContent button{min-width:154px;padding:13px 20px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;transition:background .18s,border-color .18s,transform .18s}
+.tourContent button:hover{background:#343e43;border-color:#fff;transform:translateY(-2px)}
+.tourContent #tourStart:hover{background:#ff725a}
+.tourBrief{position:absolute;right:6vw;top:50%;transform:translateY(-50%);width:min(250px,26vw);padding:17px 18px;border-left:2px solid #ff573c;background:linear-gradient(110deg,#0b1118cf,#0b11188a);font:10px/1.6 monospace;letter-spacing:.08em;color:#aab5ba}
+.tourBrief strong{display:block;color:#f4f6f2;font:800 13px/1.4 Arial,sans-serif;letter-spacing:.08em}
+.tourBrief div+div{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff1c}
+#titleBack{display:none}
+body.touring #menu{display:none!important}
+body.touring #menu.title-settings{display:flex!important;z-index:19;justify-content:flex-end;pointer-events:auto;background:linear-gradient(90deg,transparent 25%,#03080db8 100%)}
+body.touring #menu.title-settings .mp{margin:0 clamp(16px,5vw,95px) 0 0}
+body.touring #menu.title-settings #titleBack{display:inline-flex;align-self:flex-end;margin-bottom:12px;padding:8px 11px;border-color:#ffffff30;background:#ffffff0b;color:#dce4e5;font:700 9px/1 system-ui;letter-spacing:.12em;cursor:pointer}
+body.touring #menu.title-settings #titleBack:hover{background:#ffffff1a;border-color:#ffffff70}
+.title-settings-open #tourTitle .tourContent,.title-settings-open #tourTitle .tourBrief{visibility:hidden}
+@media(max-width:700px){.tourBrief{display:none}.tourContent{left:6vw;bottom:7vh;width:88vw}.tourIntro{max-width:320px}}
+@media(max-height:560px){.tourBrief{top:22%;transform:none}.tourContent{bottom:5vh}.tourKicker{margin-bottom:8px}.tourIntro{margin:6px 0}.tourContent button{padding:10px 16px}}
+#gauge{width:min(350px,76vw);padding:11px 16px 13px;border:1px solid #ffffff1a;border-left:3px solid #ff573c;border-radius:4px;background:linear-gradient(145deg,#111a20f2,#080d12f5);box-shadow:0 12px 34px #0007}
+.timing{padding-bottom:7px;border-bottom:1px solid #ffffff15}
+.clusterTitle{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#aab8bf;font:800 9px/1.2 monospace;letter-spacing:.2em}
+.clusterTitle b{color:#ff715f;font-size:8px}
+.speedDial{position:relative;width:min(255px,100%);height:166px;margin:0 auto}
+.speedDial svg{display:block;width:100%;height:100%;overflow:visible}
+.dialTrack,#speedProgress{fill:none;stroke-width:5;stroke-linecap:round}
+.dialTrack{stroke:#ffffff22}
+#speedProgress{stroke:#ff5947;filter:drop-shadow(0 0 3px #ff594788);transition:stroke-dashoffset .1s linear}
+#speedTicks line{stroke:#dbe4e6;stroke-width:1.5;opacity:.76}
+#speedTicks line.minor{stroke-width:1;opacity:.35}
+#speedTicks line.hot{stroke:#ff5947;opacity:.9}
+#speedTicks text{fill:#c5d0d4;font:700 8px monospace;text-anchor:middle;dominant-baseline:middle}
+#speedNeedle{transition:transform .1s linear;transform-box:view-box}
+#speedNeedle line{stroke:#fff2df;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff594788)}
+.dialHub{fill:#ff5947;stroke:#e7eeed;stroke-width:1.5}
+.speedRead{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;align-items:baseline;gap:6px;text-shadow:0 2px 8px #000}
+.speedRead #spd{font:italic 850 42px/.9 Arial,sans-serif;letter-spacing:-.08em;font-variant-numeric:tabular-nums}
+.speedRead #unit{margin:0;color:#aebdc3;font:800 9px/1 monospace;letter-spacing:.14em}
+.clusterFoot{display:flex;align-items:flex-end;gap:13px;border-top:1px solid #ffffff18;padding-top:8px}
+.gearBlock{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:50px;height:53px;border:1px solid #ffffff27;background:#ffffff08}
+.gearBlock span{color:#98a7ad;font:800 8px/1 monospace;letter-spacing:.16em}
+#gear{margin-top:4px;padding:0;border:0;min-width:0;color:#fff;font:italic 850 27px/.9 Arial,sans-serif}
+.revBlock{flex:1;min-width:0}
+#rpm{gap:3px;margin-top:5px}
+#rpm i{height:5px}
+#rpmn{margin:0;color:#aebdc3;font:800 8px/1 monospace;letter-spacing:.11em}
+#rpmn span:last-child{color:#fff;font-size:10px}
+#drift{min-width:min(270px,86vw);padding:10px 18px 12px;border:1px solid #ffffff20;border-top:2px solid #ff5947;border-radius:4px;background:#0b1117df;box-shadow:0 8px 24px #0006}
+#dQuality{margin-top:4px;color:#9be7c2;font:800 9px/1.2 monospace;letter-spacing:.18em}#dQuality.clean{color:#7dffb0}#dQuality.risky{color:#ff666b}
+.dMeter{height:3px;margin:7px 8px 3px;background:#ffffff22;overflow:hidden}
+#dMeterFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#ff5947,#ffd24c,#7dffb0);transition:width .12s}
+@media(max-width:650px){#gauge{width:min(330px,78vw);padding:9px 12px 11px}.speedDial{height:150px}.speedRead #spd{font-size:38px}.clusterFoot{gap:9px}.gearBlock{min-width:43px;height:48px}}
+
+</style><script src="assets/tour.js"></script><div id="menu"><div class="mp"><button id="titleBack" type="button" aria-label="Return to title">← BACK TO TITLE</button>
+ <h2>RED<span>LINE</span></h2><p class="intro" id="sessionTitle">MOTORSPORT GARAGE</p><nav class="tabs"><button data-tab="map" aria-pressed="false">Island map</button><button data-tab="garage" aria-pressed="true">Garage</button><button data-tab="settings" aria-pressed="false">Settings</button><button data-tab="phone" aria-pressed="false">Connect phone</button></nav><section id="mapTab" hidden><div class="pauseMapHead"><div><span class="gTag">WORLD NAVIGATION</span><b>ISLAND OVERVIEW</b></div><span class="pauseMapHint">ESC · RESUME DRIVE &nbsp; / &nbsp; M · QUICK MAP</span></div><canvas id="pauseMap" width="900" height="620" aria-label="Full island map"></canvas><div class="pauseMapFoot"><span>LIVE TRAFFIC</span><span>Live roads, points of interest and nearby traffic</span></div></section><section id="garageTab">
+ <label>CAR</label><div class="gRow"><button id="cp" aria-label="Previous car" class="gBtn gIcon">◀</button><b id="cn" class="gName">—</b><button id="cnx" aria-label="Next car" class="gBtn gIcon">▶</button></div>
+  <div class="gSpec"><div><span class="gLab">POWER</span><b id="garagePower" class="gVal">—</b></div><div><span class="gLab">DRIVETRAIN</span><b id="garageDrive" class="gVal">—</b></div><div><span class="gLab">REDLINE</span><b id="garageRPM" class="gVal">—</b></div></div>
+  <div class="gCard"><div class="gHead"><span class="gTag">PAINT &amp; LIVERY</span></div>
+   <div class="gRow"><label class="gLabS">BASE</label><div class="swatch" id="swBase"><select id="pnt"><option value="#c4141c">Crimson</option><option value="#1d63d6">Blue</option><option value="#f2b800">Yellow</option><option value="#e8e8ee">White</option><option value="#22b573">Green</option><option value="#ff7a1a">Orange</option><option value="#b8bcc4">Silver</option><option value="#15161a">Black</option><option value="#7a3bd1">Purple</option><option value="#ff4f9a">Pink</option><option value="#12b5c9">Teal</option><option value="#4a4f58">Gunmetal</option></select><input type="color" id="pntc" value="#c4141c" title="Custom colour"></div></div>
+   <div class="gRow"><label class="gLabS">LIVERY</label><select id="liv"><option value="0">Solid</option><option value="1">Center stripe</option><option value="2">Twin stripes</option><option value="3">Number roundel</option><option value="4">Rally stripe</option><option value="5">Classic side stripe</option></select></div>
+   <div class="gRow"><label class="gLabS" for="rimStyle">WHEEL STYLE</label><select id="rimStyle"><option value="auto">Car default</option><option value="classic">Classic five-spoke</option><option value="split">Split ten-spoke</option><option value="disc">Aero disc</option></select></div>
+  </div>
+  <div class="gCard"><div class="gHead"><span class="gTag">SPAWN LOCATION</span></div>
+   <div class="gRow"><select id="trk"><option>City</option><option>Foundry Row</option><option>Mill Road</option><option>Crescent Quarter</option><option>Circuit</option><option>Airport</option><option>Stadium</option><option>Harbor</option><option>Coast Road</option><option>North Peak</option><option>West Peak</option><option>South-West Peak</option><option>East Peak</option></select></div>
+  </div>
+  <div class="gCard"><label class="gTag" for="eventChoice">DRIVING EVENT</label>
+<select id="eventChoice"><option value="free">Free roam</option><option value="speed">Orbital speed trap</option><option value="time">North Peak hill climb</option><option value="gates">Crescent checkpoint run</option></select><p id="eventBrief" class="eventBrief"></p><button type="button" id="eventStart" class="gBtn gFull">Launch event</button></div>
+<details class="gDet" open><summary class="gSum">LIGHTS &amp; NEON</summary>
+   <div class="gRow gSwitch"><label class="gLabS">Underglow neon</label><input type="checkbox" id="neon"></div>
+   <div class="gRow gSwitch"><label class="gLabS">Dashboard glow</label><input type="checkbox" id="dashGlow"></div>
+   <div class="gRow"><label class="gLabS">Headlight <output id="hlOut">#fff</output></label><input type="color" id="hlCol" value="#ffffff"></div>
+   <div class="gRow"><label class="gLabS">Taillight <output id="tlOut">#ff1810</output></label><input type="color" id="tlCol" value="#ff1810"></div>
+   <div class="gRow"><label class="gLabS">Neon <output id="neOut">#00f2ff</output></label><input type="color" id="neCol" value="#00f2ff"></div>
+   <div class="gRow"><label class="gLabS">Dash glow <output id="dgOut">#00ff88</output></label><input type="color" id="dgCol" value="#00ff88"></div>
+   <label class="gLabS">Neon intensity</label><div class="gRange"><output id="neonIOut">1</output><input type="range" id="neonI" min="0" max="3" step="0.1" value="1"></div>
+   </details>
+   <details class="gDet" open><summary class="gSum">DISPLAY &amp; HUD</summary>
+   <div class="gRow gSwitch"><label class="gLabS">Hide HUD while driving</label><input type="checkbox" id="hudHide"></div>
+   <div class="gRow gSwitch"><label class="gLabS">Show minimap compass</label><input type="checkbox" id="mapShow" checked></div>
+   <div class="gRow"><label class="gLabS">Speed unit</label><select id="spdUnit"><option value="kmh">KM/H</option><option value="mph">MPH</option></select></div>
+   <label class="gLabS">HUD opacity</label><div class="gRange"><output id="hudOpOut">100</output>%<input type="range" id="hudOp" min="30" max="100" step="5" value="100"></div>
+   </details>
+ </section><section id="settingsTab" hidden>
+  <details class="gDet" open><summary class="gSum">DRIVING &amp; ASSISTS</summary>
+   <div class="gRow"><label class="gLabS">Physics preset</label><select id="mode"><option>Beginner</option><option>Normal</option><option>Simulation</option></select></div>
+   <div class="gRow"><label class="gLabS">Assists</label><div class="gWrap"><label class="gSw"><input type="checkbox" id="aabs" checked>ABS</label><label class="gSw"><input type="checkbox" id="atc" checked>Traction</label><label class="gSw"><input type="checkbox" id="aesc" checked>Stability</label><label class="gSw"><input type="checkbox" id="ast" checked>Steering</label></div></div>
+  </details>
+  <details class="gDet" open><summary class="gSum">KEYBOARD CONTROLS</summary><div id="keyBindings"></div><p id="keyHint" class="eventBrief">Select a key to reassign it. Arrow keys also drive.</p><button type="button" id="defaultKeys" class="gBtn">Restore defaults</button></details>
+  <details class="gDet" open><summary class="gSum">SESSION CONDITIONS</summary>
+<label class="gRow">Weather<select id="weatherChoice"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
+<label class="gRow">Time of day<select id="timeChoice"><option value="cycle">Day/night cycle</option><option value=".27">Morning</option><option value=".53">Afternoon</option><option value=".73">Sunset</option><option value=".92">Night</option></select></label>
+<label class="gRow">Traffic<select id="trafficChoice"><option value="0">Empty</option><option value=".35">Light</option><option value=".7" selected>Normal</option><option value="1">Busy</option></select></label></details>
+<details class="gDet" open><summary class="gSum">GRAPHICS &amp; WORLD</summary>
+   <div class="gRow"><label class="gLabS">Quality preset</label><select id="gfx"><option value="0">Low</option><option value="1" selected>Balanced</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Cinematic</option><option value="5">Custom</option></select></div>
+   <div class="gRow gSwitch"><label class="gLabS">Auto quality</label><input type="checkbox" id="auto" checked></div>
+   <div class="gRow gSwitch"><label class="gLabS">Performance stats</label><input type="checkbox" id="showPerf"></div>
+   <label class="gLabS">Render scale</label><div class="gRange"><output id="rsOut">1.50</output>x<input type="range" id="rs" min="0.5" max="2" step="0.05" value="1.5"></div>
+   <label class="gLabS">View distance</label><div class="gRange"><output id="vdOut">1500</output>m<input type="range" id="vd" min="300" max="4000" step="50" value="1500"></div>
+   <label class="gLabS">Crowd density</label><div class="gRange"><output id="cdnOut">100</output>%<input type="range" id="cdn" min="0" max="1" step="0.05" value="1"></div>
+   <div class="gRow"><label class="gLabS">Shadow quality</label><select id="shd"><option value="0">Off</option><option value="1">Low (1024)</option><option value="2">Medium (2048)</option><option value="3" selected>High (4096)</option><option value="4">Ultra (up to 8192)</option></select></div>
+   <div class="gRow"><label class="gLabS">Live reflections</label><select id="rfl"><option value="0">Off (sky only)</option><option value="1">Low (128)</option><option value="2">Medium (256)</option><option value="3" selected>High (512)</option><option value="4">Ultra (1024)</option></select></div>
+   <div class="gRow"><label class="gLabS">Texture filtering</label><select id="ani"><option value="1">Off</option><option value="4">4x</option><option value="8">8x</option><option value="16" selected>16x</option><option value="32">32x (up to GPU max)</option></select></div>
+  </details>
+  <details class="gDet" open><summary class="gSum">AUDIO &amp; CAMERA</summary>
+   <label class="gLabS">Volume</label><div class="gRange"><output id="volOut">70</output>%<input type="range" id="vol" min="0" max="100" value="70"></div>
+   <label class="gRow">Driving view<select id="viewChoice"><option value="CHASE">Fixed chase</option><option value="CLOSE">Close chase</option><option value="COCKPIT">Cockpit</option><option value="HOOD">Hood</option><option value="CINEMATIC">Cinematic</option></select></label><label class="gRow">Camera response<input type="range" id="camResponse" min="0.5" max="2" step=".1" value="1"></label>
+<label class="gLabS">Camera distance</label><div class="gRange"><output id="cdOut">7.5</output>m<input type="range" id="cd" min="5" max="13" step="0.5" value="7.5"></div>
+   <label class="gLabS">Camera height</label><div class="gRange"><output id="chOut">2.6</output>m<input type="range" id="ch" min="1.5" max="5" step="0.1" value="2.6"></div>
+  </details>
+ </section><section id="phoneTab" hidden><div class="phonePairing">
+ <div class="rcHead"><div><span class="rcKicker">REMOTE CONTROL</span><b class="rcTitle">PHONE SETUP</b></div></div>
+ <div id="rcBox"><canvas id="rcQR" width="264" height="264"></canvas></div><div id="rcStat" class="rcs"></div>
+ <div class="rcSteps"><span><b>01</b>SAME WI-FI</span><span><b>02</b>SCAN CODE</span><span><b>03</b>CONNECT</span></div>
+ <div class="gRow"><button id="rcNew" class="gBtn gFull">NEW CODE</button><button id="rcRetry" class="gBtn gFull">RECONNECT</button></div>
+ <p class="sm" id="rcUrl" style="word-break:break-all"></p></div></section><button id="go" class="gGo">START DRIVING</button> <button id="shwBtn" class="gBtn gFull">SHOWROOM</button>
+ <p class="sm gFoot">Esc opens the garage during a drive. R returns your car to its spawn point and repairs it.</p>
+</div></div>
+<div id="fullMap" aria-label="Full world map"><div class="map-card"><div class="map-head"><b>REDLINE · ISLAND MAP</b><button id="mapClose" type="button">CLOSE · M</button></div><canvas id="worldMap" width="900" height="620"></canvas></div></div>
+<div id="perf"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/rapier.js"></script>
+<script src="assets/shoreGrid.js"></script>
+<script src="assets/mountainGrid.js"></script>
+<script src="assets/LMD.js"></script>
+<script src="assets/BMW64.js"></script>
+<script src="assets/LXD.js"></script>
+<script src="assets/LX64.js"></script>
+<script src="assets/MC64.js"></script>
+<script src="assets/upgrade.js"></script>
+<script src="assets/VEHM.js"></script>
+<script src="assets/trafficMesh.js"></script>
+<link rel="stylesheet" href="assets/drive.css"><script src="game.js"></script>
+</body></html>
