@@ -17,7 +17,7 @@ function updateHUD() {
   if (speedTickUnit !== LS.spdUnit) buildSpeedTicks(LS.spdUnit);
   const speedRatio = clamp(displaySpeed / (LS.spdUnit === 'mph' ? 200 : 320), 0, 1); $('speedProgress').style.strokeDashoffset = 330 * (1 - speedRatio); $('speedNeedle').setAttribute('transform', 'rotate(' + (135 + speedRatio * 270) + ' 110 88)');
   $('driveMode').textContent = DR.active ? 'DRIFT' : st.braking ? 'BRAKING' : ctl.nos && ctl.up && st.nos > 0.01 ? 'NOS BOOST' : st.thr > 0 ? 'ON THROTTLE' : show > 1 ? 'COAST' : 'READY';
-  $('conditionHud').textContent=RAIN.k>.2?'Rain':cloudCover>.36?'Overcast':'Clear';
+  $('conditionHud').textContent=fogBank>.45?'Fog':RAIN.on&&($('weatherChoice').value==='storm'||($('weatherChoice').value==='dynamic'&&weatherSequence[weatherFront]==='storm'))?'Thunderstorm':RAIN.k>.2?'Rain':cloudCover>.36?'Overcast':'Clear';
   $('hudFuel').textContent='FUEL '+Math.round(st.fuel*100)+'%';
   $('dashSignalL').classList.toggle('lit',LS.blinkLeft);
   $('dashSignalR').classList.toggle('lit',LS.blinkRight);

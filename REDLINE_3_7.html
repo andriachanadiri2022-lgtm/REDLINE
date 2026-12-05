@@ -136,7 +136,7 @@ body.touring #menu.title-settings #titleBack:hover{background:#ffffff1a;border-c
    <div class="gRow"><label class="gLabS" for="rimStyle">WHEEL STYLE</label><select id="rimStyle"><option value="auto">Car default</option><option value="classic">Classic five-spoke</option><option value="split">Split ten-spoke</option><option value="disc">Aero disc</option></select></div>
   </div>
   <div class="gCard"><div class="gHead"><span class="gTag">SPAWN LOCATION</span></div>
-   <div class="gRow"><select id="trk"><option>City</option><option>Foundry Row</option><option>Mill Road</option><option>Crescent Quarter</option><option>Circuit</option><option>Airport</option><option>Stadium</option><option>Harbor</option><option>Coast Road</option><option>North Peak</option><option>West Peak</option><option>South-West Peak</option><option>East Peak</option></select></div>
+   <div class="gRow"><select id="trk"><option>City</option><option>Foundry Row</option><option>Mill Road</option><option>Forest Trail</option><option>Crescent Quarter</option><option>Circuit</option><option>Airport</option><option>Stadium</option><option>Harbor</option><option>Coast Road</option><option>North Peak</option><option>West Peak</option><option>South-West Peak</option><option>East Peak</option></select></div>
   </div>
   <div class="gCard"><label class="gTag" for="eventChoice">DRIVING EVENT</label>
 <select id="eventChoice"><option value="free">Free roam</option><option value="speed">Orbital speed trap</option><option value="time">North Peak hill climb</option><option value="gates">Crescent checkpoint run</option></select><p id="eventBrief" class="eventBrief"></p><button type="button" id="eventStart" class="gBtn gFull">Launch event</button></div>
@@ -162,11 +162,11 @@ body.touring #menu.title-settings #titleBack:hover{background:#ffffff1a;border-c
   </details>
   <details class="gDet" open><summary class="gSum">KEYBOARD CONTROLS</summary><div id="keyBindings"></div><p id="keyHint" class="eventBrief">Select a key to reassign it. Arrow keys also drive.</p><button type="button" id="defaultKeys" class="gBtn">Restore defaults</button></details>
   <details class="gDet" open><summary class="gSum">SESSION CONDITIONS</summary>
-<label class="gRow">Weather<select id="weatherChoice"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
+<label class="gRow">Weather<select id="weatherChoice"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="fog">Fog</option></select></label>
 <label class="gRow">Time of day<select id="timeChoice"><option value="cycle">Day/night cycle</option><option value=".27">Morning</option><option value=".53">Afternoon</option><option value=".73">Sunset</option><option value=".92">Night</option></select></label>
 <label class="gRow">Traffic<select id="trafficChoice"><option value="0">Empty</option><option value=".35">Light</option><option value=".7" selected>Normal</option><option value="1">Busy</option></select></label></details>
 <details class="gDet" open><summary class="gSum">GRAPHICS &amp; WORLD</summary>
-   <div class="gRow"><label class="gLabS">Quality preset</label><select id="gfx"><option value="0">Low</option><option value="1" selected>Balanced</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Cinematic</option><option value="5">Custom</option></select></div>
+   <div class="gRow"><label class="gLabS">Quality preset</label><select id="gfx"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Extreme</option><option value="6">Cinematic</option><option value="5">Custom</option></select></div>
    <div class="gRow gSwitch"><label class="gLabS">Auto quality</label><input type="checkbox" id="auto" checked></div>
    <div class="gRow gSwitch"><label class="gLabS">Performance stats</label><input type="checkbox" id="showPerf"></div>
    <label class="gLabS">Render scale</label><div class="gRange"><output id="rsOut">1.50</output>x<input type="range" id="rs" min="0.5" max="2" step="0.05" value="1.5"></div>

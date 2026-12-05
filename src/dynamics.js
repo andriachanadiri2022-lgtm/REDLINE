@@ -68,9 +68,10 @@ function drive(dt) {
   st.slope=grade;
   const bst = ctl.nos && st.nos > 0.01 && ctl.up; st.nos = clamp(st.nos + (bst ? -0.25 : 0.05) * dt, 0, 1);
   let thr = 0, brake = 0;
-  if (ctl.space || ctl.rbk || ctl.keyBrake) brake = 1;
+  if (ctl.space || ctl.keyBrake) brake = 1;
   else if (ctl.down) { if (fwd > 0.65) brake = 1; else thr = -1; }
   else if (ctl.up) { if (fwd < -0.65) brake = 1; else thr = 1; }
+  if (ctl.rbk) brake = 1;
   if (burnout) { thr = 1; brake = 1; }
   engineTemp += (80 + 20 * Math.abs(thr) + 8 * st.rpm / CAR.rl - Math.min(spd, 60) * 0.1 - engineTemp) * dt * 0.035;
   st.braking = brake > 0; st.thr = thr*(ctl.thA ?? 1);

@@ -33,8 +33,10 @@ function skidMark(slip,l){
 /* ================= DRIFT SYSTEM: scoring, zones, tyre smoke ================= */
 const smkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(235,235,235,.9)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
 const SMK = 160, smk = [...Array(SMK)].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: smkTex, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); return { s, life: 0, v: new T.Vector3(), i: 1 }; }); let smkI = 0, smkT = 0;
-function smokeEmit(pos, k) { const p = smk[smkI++ % SMK]; p.life = 1; p.i = k; p.s.position.copy(pos); p.s.position.y += 0.2; p.v.set((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.9); p.s.scale.setScalar(0.8); p.s.visible = true; }
-function smokeStep(dt) { for (const p of smk) if (p.life > 0) { p.life -= dt * 0.75; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(0.8 + (1 - p.life) * 3.4); p.s.material.opacity = Math.max(0, p.life) * 0.42 * p.i; if (p.life <= 0) p.s.visible = false; } }
+let exhaustClock=0;
+const exhaustPos=new T.Vector3();
+function smokeEmit(pos, k, scale=1) { const p = smk[smkI++ % SMK]; p.life = 1; p.i = k; p.size=scale; p.s.position.copy(pos); p.s.position.y += 0.2; p.v.set((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.9); p.s.scale.setScalar(0.8*scale); p.s.visible = true; }
+function smokeStep(dt) { for (const p of smk) if (p.life > 0) { p.life -= dt * 0.75; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar((0.8 + (1 - p.life) * 3.4)*p.size); p.s.material.opacity = Math.max(0, p.life) * 0.42 * p.i; if (p.life <= 0) p.s.visible = false; } }
 let dLast = {};
 function dSet(id, v, cls) { const key = id + (cls || ''); if (dLast[id] !== v + '|' + (cls || '')) { dLast[id] = v + '|' + (cls || ''); const e = $(id); e.textContent = v; if (cls !== undefined) e.className = cls; } }
 function driftBank(ok) { if (ok && DR.chain >= 20) { const pts = Math.round(DR.chain); awardXP(Math.max(2,Math.round(pts*.18)),'Drift');DR.total += pts; DR.best = Math.max(DR.best, pts); DR.msg = '+' + pts; DR.msgBad = false; DR.msgT = 1.6; } else if (!ok && DR.chain > 0) { DR.msg = 'LOST'; DR.msgBad = true; DR.msgT = 1.2; } DR.active = false; DR.chain = 0; DR.t = 0; DR.mult = 1; }
@@ -50,6 +52,12 @@ function driftStep(dt) {
     if (DR.angle > 82) driftBank(false);
   } else if (DR.active) { DR.off += dt; if (DR.off > DRIFT.holdOff) driftBank(true); }
   if (DR.msgT > 0) DR.msgT -= dt;
+  exhaustClock+=dt;
+  if(exhaustClock>.14 && spd<9 && st.fuel>0 && (engineTemp<80 || RAIN.k>.2)){
+    exhaustClock=0;const spec=CAR_SPEC[CAR.id],tip=spec.exhaust?.[0]||[.35,.32];
+    exhaustPos.set(tip[0],tip[1],spec.K[0][0]-.12);bodyG.localToWorld(exhaustPos);
+    smokeEmit(exhaustPos,.19,.27);
+  }
   // tyre smoke from the rear wheels while the tyres are really sliding
   let burn = clamp((Math.abs(st.lat) - 3) / 8, 0, 1) * (spd > 4 ? 1 : 0); if (st.hb) burn = Math.max(burn, 0.8); if (st.burn) burn = 1; smokeStep(dt); smkT += dt;
   if (surfaceWater < 0.45 && burn > 0.35 && smkT > (st.burn ? 0.022 : 0.045)) { smkT = 0; for (const i of [2, 3]) { wheels[i].piv.getWorldPosition(pv); smokeEmit(pv, burn); } }

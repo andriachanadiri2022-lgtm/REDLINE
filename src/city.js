@@ -233,6 +233,9 @@ function terrainHeight(x, z) {
   h = lerp(-16, h, smoothStep(0, 170, m));
   for (const [cx, cz, rx, rz, y, bl] of PADS) { const d = Math.max(Math.abs(x - cx) - rx, Math.abs(z - cz) - rz); h = lerp(y, h, smoothStep(0, bl, d)); }
   h = lerp(0, h, smoothStep(290, 470, Math.hypot(x - VX, z - VZ)));
+  // Dredged harbour entrance and berthing basin beside the western cargo quay.
+  const basin = smoothStep(1025,1065,-x)*(1-smoothStep(72,125,Math.abs(z-288)));
+  h=lerp(h,Math.min(h,-5.5),basin);
   return ROAD_CARVE ? ROAD_CARVE(x, z, h) : h;
 }
 //@@TERRAIN_END
@@ -417,6 +420,7 @@ const shopTypes = [
   {name:'NORTHLINE CYCLE WORKS', fascia:'#394954', trim:0x799094, h:6.5},
   {name:'CORNER PROVISIONS', fascia:'#635347', trim:0xb59259, h:7.1}
 ];
+const serviceLots=[];
 const foundryLots=[];
 const shopLots = shopTypes.map(() => []);
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -429,6 +433,9 @@ for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
   if (market) { for (const ox of [-18, 0, 18]) for (const oz of [-14, 14]) marketStalls.push({ x: cx + ox, z: cz + oz, col: [0xd84343, 0x3577bd, 0xe7b744, 0x3f9267][marketStalls.length % 4] }); continue; }
   if(i>=2 && i<=5 && j>=11 && j<=15){
     foundryLots.push({x:cx,z:cz,side:(i+j)%2?1:-1,index:i+j});baseCols[baseCols.length-1]=0x827e74;continue;
+  }
+  if(!park && !market && i>3 && i<15 && j>3 && j<15 && Math.abs(cx)+Math.abs(cz)>200 && (i+j)%4===0 && serviceLots.length<5 && serviceLots.every(p=>Math.hypot(cx-p.x,cz-p.z)>220)){
+    serviceLots.push({x:cx,z:cz});baseCols[baseCols.length-1]=0x777c79;continue;
   }
   const district=i>=CENTER-5&&i<=CENTER-2&&j>=CENTER-1&&j<=CENTER+1?0:i>=CENTER+2&&i<=CENTER+5&&j>=CENTER&&j<=CENTER+3?1:i>=CENTER-1&&i<=CENTER+2&&j>=CENTER+3&&j<=CENTER+5?2:-1;
   if(district>=0&&!park){baseCols[baseCols.length-1]=district===1?0x819072:0x999889;residentialBlock(cx,cz,district,i,j);continue;}
@@ -460,6 +467,60 @@ for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     fixedBox(cx + sx * 13, 0.3 + H / 2, cz + sz * 13, 11 * fx, H / 2, 11 * fz);
   }
 }
+
+// Turn the reserved service lots into small neighborhood fuel stops.
+if (serviceLots.length) {
+  const canopy = [], columns = [], pumps = [], pumpScreens = [], islands = [], signs = [];
+  const box = new T.BoxGeometry(1, 1, 1);
+  const canopyMat = new T.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.72, metalness: 0.12 });
+  const columnMat = new T.MeshStandardMaterial({ color: 0x5e6462, roughness: 0.62, metalness: 0.38 });
+  const pumpMat = new T.MeshStandardMaterial({ color: 0xe7e2d5, roughness: 0.55, metalness: 0.16 });
+  const screenMat = new T.MeshStandardMaterial({ color: 0x202c30, emissive: 0x16333a, emissiveIntensity: 0.32 });
+  const islandMat = new T.MeshStandardMaterial({ color: 0xaaa79c, roughness: 0.9 });
+  serviceLots.forEach(({ x, z }, i) => {
+    canopy.push(M4(x, 5.35, z, 28, 0.62, 18));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) columns.push(M4(x + sx * 12.5, 2.75, z + sz * 7.5, 0.42, 5.2, 0.42));
+    for (const sx of [-1, 1]) {
+      const px = x + sx * 5.2;
+      islands.push(M4(px, 0.39, z, 3.8, 0.32, 2.2));
+      pumps.push(M4(px, 1.57, z, 1.12, 2.05, 0.86));
+      pumpScreens.push(M4(px, 2.03, z + 0.45, 0.72, 0.38, 0.08));
+      for (const dz of [-1.25, 1.25]) columns.push(M4(px, 0.88, z + dz, 0.17, 1.08, 0.17));
+    }
+    signs.push({ x: x + (i % 2 ? -17 : 17), z: z - 7, side: i % 2 ? -1 : 1 });
+  });
+  inst(box, canopyMat, canopy, null, false);
+  inst(box, columnMat, columns, null, false);
+  inst(box, islandMat, islands, null, false);
+  inst(box, pumpMat, pumps, null, false);
+  inst(box, screenMat, pumpScreens, null, false);
+  const signPost = [], signBoards = [];
+  signs.forEach(({ x, z, side }) => {
+    signPost.push(M4(x, 2.1, z, 0.22, 4.1, 0.22));
+    signBoards.push(M4(x, 4.25, z, 2.4, 1.1, 0.22, side > 0 ? 0 : Math.PI));
+  });
+  inst(box, columnMat, signPost, null, false);
+  inst(box, new T.MeshStandardMaterial({ color: 0x31534a, emissive: 0x102019 }), signBoards, null, false);
+}
+
+// Add bins and utility cabinets along a rotating selection of block-side sidewalks.
+{
+  const bins = [], cabinets = [];
+  const box = new T.BoxGeometry(1, 1, 1);
+  for (const base of bases) {
+    const cx = base.elements[12], cz = base.elements[14];
+    const i = Math.round(cx / P) + CENTER, j = Math.round(cz / P) + CENTER;
+    if ((i * 7 + j * 3) % 4 !== 0) continue;
+    const side = (i + j) % 2 ? 1 : -1;
+    const z = cz + ((i + j) % 3 - 1) * 7;
+    bins.push(M4(cx + side * 32, 0.78, z, 0.86, 1.25, 0.76));
+    bins.push(M4(cx + side * 32, 0.76, z + 1.15, 0.82, 1.2, 0.72));
+    if ((i + j) % 3 === 0) cabinets.push(M4(cx - side * 32, 0.95, cz - 6, 1.45, 1.6, 0.9));
+  }
+  if (bins.length) inst(box, new T.MeshStandardMaterial({ color: 0x3d6660, roughness: 0.7 }), bins, null, false);
+  if (cabinets.length) inst(box, new T.MeshStandardMaterial({ color: 0x666d6b, roughness: 0.78, metalness: 0.18 }), cabinets, null, false);
+}
+
 // Clip paving to the crescent and the intersecting streets so the full residual lot is usable.
 {
  const xyz=[],idx=[],uv=[],flowerbeds=[];

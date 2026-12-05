@@ -108,14 +108,14 @@ function status() { const m = jstr({ t: 'status', game: !!game, pad: !!pad }); g
 function kickPads(why) { if (pad) { pad.send(jstr({ t: 'kick', why })); pad.close(4001); } }
 const GEARS = { P: 1, R: 1, N: 1, D: 1 };
 const SETTING_ENUMS = {
-  weather: ['dynamic','clear','cloudy','rain'], time: ['cycle','.27','.53','.73','.92'], traffic: ['0','.35','.7','1'],
+  weather: ['dynamic','clear','cloudy','rain','storm','fog'], time: ['cycle','.27','.53','.73','.92'], traffic: ['0','.35','.7','1'],
   mode: ['Beginner', 'Normal', 'Simulation'],
   camera: ['CHASE', 'CLOSE', 'COCKPIT', 'HOOD', 'CINEMATIC'],
-  track: ['City','Foundry Row','Mill Road', 'Crescent Quarter', 'Circuit', 'Airport', 'Stadium', 'Harbor', 'Coast Road', 'North Peak', 'West Peak', 'South-West Peak', 'East Peak']
+  track: ['City','Foundry Row','Mill Road','Forest Trail', 'Crescent Quarter', 'Circuit', 'Airport', 'Stadium', 'Harbor', 'Coast Road', 'North Peak', 'West Peak', 'South-West Peak', 'East Peak']
 };
 const SETTING_RANGES = {
   livery: [0, 3, 1], cd: [5, 13], ch: [1.5, 5], vol: [0, 100],
-  gfx: [0, 5, 1], rs: [0.5, 2], vd: [300, 4000], cdn: [0, 1],
+  gfx: [0, 6, 1], rs: [0.5, 2], vd: [300, 4000], cdn: [0, 1],
   shd: [0, 4, 1], rfl: [0, 4, 1], ani: [1, 32, 1]
 };
 const SETTING_BOOLEANS = new Set(['abs', 'tc', 'esc', 'steer', 'auto']);

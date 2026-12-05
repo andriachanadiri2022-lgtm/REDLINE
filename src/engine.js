@@ -66,25 +66,31 @@ function makeMaxRenderer(){
  const down=new T.ShaderMaterial({vertexShader,depthTest:false,depthWrite:false,uniforms:{src:{value:null},stepUV:{value:new T.Vector2()},threshold:{value:1}},fragmentShader:`
  varying vec2 p;uniform sampler2D src;uniform vec2 stepUV;uniform float threshold;
  void main(){vec3 sum=vec3(0.);float w=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){float k=exp(-.36*float(i*i+j*j));vec3 c=texture2D(src,p+vec2(float(i),float(j))*stepUV).rgb;c=(dot(c,c)<1e8)?min(c,vec3(48.)):vec3(0.);float lum=dot(c,vec3(.2126,.7152,.0722));sum+=k*c*mix(1.,smoothstep(.85,2.25,lum),threshold);w+=k;}gl_FragColor=vec4(sum/w,1.);}`});
- const finish=new T.ShaderMaterial({vertexShader,depthTest:false,depthWrite:false,uniforms:{base:{value:hdr.texture},depthMap:{value:hdr.depthTexture},glow:{value:bloom.texture},haze:{value:wide.texture},pixel:{value:uvStep},clip:{value:new T.Vector2()},projection:{value:camera.projectionMatrix},inverseProjection:{value:camera.projectionMatrixInverse},worldCamera:{value:camera.matrixWorld},wetness:{value:0},roadHeight:{value:0},focusMeters:{value:8},tourMix:{value:0}},fragmentShader:`
- varying vec2 p;uniform sampler2D base,depthMap,glow,haze;uniform vec2 pixel,clip;uniform mat4 projection,inverseProjection,worldCamera;uniform float wetness,roadHeight,focusMeters,tourMix;
+ const finish=new T.ShaderMaterial({vertexShader,depthTest:false,depthWrite:false,uniforms:{base:{value:hdr.texture},depthMap:{value:hdr.depthTexture},glow:{value:bloom.texture},haze:{value:wide.texture},pixel:{value:uvStep},clip:{value:new T.Vector2()},projection:{value:camera.projectionMatrix},inverseProjection:{value:camera.projectionMatrixInverse},worldCamera:{value:camera.matrixWorld},solarUV:{value:new T.Vector3()},mistStrength:{value:0},wetness:{value:0},roadHeight:{value:0},focusMeters:{value:8},tourMix:{value:0}},fragmentShader:`
+ varying vec2 p;uniform sampler2D base,depthMap,glow,haze;uniform vec2 pixel,clip;uniform mat4 projection,inverseProjection,worldCamera;uniform vec3 solarUV;uniform float mistStrength;uniform float wetness,roadHeight,focusMeters,tourMix;
  vec3 cleanC(vec3 v){return (dot(v,v)<1e8)?min(v,vec3(48.)):vec3(0.);}
  vec3 baseAt(vec2 q){vec3 v=texture2D(base,q).rgb;if(dot(v,v)<1e8)return min(v,vec3(48.));vec3 sum=vec3(0.);float w=0.;for(int k=0;k<8;k++){float a=float(k)*.7854;vec3 n=texture2D(base,q+vec2(cos(a),sin(a))*pixel*3.).rgb;if(dot(n,n)<1e8){sum+=min(n,vec3(48.));w+=1.;}}return w>0.?sum/w:vec3(0.);}
  vec3 viewPoint(vec2 uv){vec4 q=inverseProjection*vec4(uv*2.-1.,texture2D(depthMap,uv).x*2.-1.,1.);return q.xyz/q.w;}
  float depthAt(vec2 q){float d=texture2D(depthMap,q).x;return clip.x*clip.y/(clip.y-d*(clip.y-clip.x));}
- void main(){float z=depthAt(p);float occlusion=0.;float radius=clamp(.4/max(z,.8),.001,.03);
- for(int i=0;i<12;i++){float a=float(i)*2.39996;vec2 delta=vec2(cos(a)*pixel.x/pixel.y,sin(a))*radius*(.36+.64*float(i)/11.);float dz=z-depthAt(p+delta);occlusion+=smoothstep(.035,.33,dz)*(1.-smoothstep(.35,1.4,dz));}
- vec3 c=baseAt(p)*(1.-.38*occlusion/12.);if(wetness>.04&&z<120.){
+ void main(){float z=depthAt(p);vec3 bounce=vec3(0.);float occlusion=0.;float radius=clamp(.4/max(z,.8),.001,.03);
+ for(int i=0;i<12;i++){float a=float(i)*2.39996;vec2 delta=vec2(cos(a)*pixel.x/pixel.y,sin(a))*radius*(.36+.64*float(i)/11.);float dz=z-depthAt(p+delta);float proximity=smoothstep(.035,.33,dz)*(1.-smoothstep(.35,1.4,dz));occlusion+=proximity;bounce+=min(texture2D(base,p+delta).rgb,vec3(3.))*proximity;}
+ vec3 c=baseAt(p)*(1.-.38*occlusion/12.+bounce*.018);if(z<120.){
  vec3 v=viewPoint(p),world=(worldCamera*vec4(v,1.)).xyz;
  vec3 normal=normalize(cross(dFdx(v),dFdy(v)));float up=(mat3(worldCamera)*normal).y;
- if(abs(world.y-roadHeight)<1.25&&up>.91){vec3 ray=reflect(normalize(v),normal);float lastGap=-1.;
+ float film=abs(world.y+1.5)<.08?.85:wetness;if((abs(world.y-roadHeight)<1.25||abs(world.y+1.5)<.08)&&up>.91&&film>.03){vec3 ray=reflect(normalize(v),normal);float lastGap=-1.;
  for(int i=0;i<34;i++){float fi=float(i),travel=.28+fi*.31+fi*fi*.034;vec3 probe=v+normal*.09+ray*travel;vec4 projected=projection*vec4(probe,1.);
  if(projected.w<=0.)break;vec2 q=projected.xy/projected.w*.5+.5;if(any(lessThan(q,vec2(.006)))||any(greaterThan(q,vec2(.994))))break;
  float gap=-probe.z-depthAt(q);
  if(i>1&&lastGap<0.&&gap>=0.&&gap<.7+travel*.036){float edges=smoothstep(.005,.11,min(min(q.x,q.y),min(1.-q.x,1.-q.y)));float fres=pow(1.-clamp(dot(-normalize(v),normal),0.,1.),2.);
  vec2 b=pixel*(1.4+travel*.07);vec3 reflected=(texture2D(base,q+b).rgb+texture2D(base,q-b).rgb+texture2D(base,q).rgb*2.)*.25;
- c=mix(c,reflected,wetness*edges*(.12+.48*fres)*(1.-smoothstep(32.,64.,travel)));break;}lastGap=gap;}
+ c=mix(c,reflected,film*edges*(.12+.48*fres)*(1.-smoothstep(32.,64.,travel)));break;}lastGap=gap;}
  }}
+ // Integrate visible sky along the view ray toward the projected sun.
+ if(mistStrength>.001 && solarUV.z<1. && solarUV.z>0.){
+ vec2 toward=solarUV.xy-p;float air=0.;
+ for(int i=1;i<=14;i++){vec2 sampleUV=p+toward*(float(i)/14.);if(any(lessThan(sampleUV,vec2(0.)))||any(greaterThan(sampleUV,vec2(1.))))break;
+ air+=smoothstep(.68,.98,depthAt(sampleUV)/clip.y)*(1.-float(i)/20.);}
+ c+=vec3(1.,.82,.60)*mistStrength*air/14.*exp(-4.*length(toward))*(1.-exp(-z*.025));}
  // Depth-aware lens focus keeps the hero car sharp in tracking shots.
  if(tourMix>.01){float coc=clamp(abs(z-focusMeters)/max(z,1.)*.075*focusMeters,0.,1.);vec3 blurred=c;float weight=1.;
  for(int i=0;i<8;i++){float a=float(i)*2.39996;vec2 q=p+pixel*vec2(cos(a),sin(a))*coc*(2.+.45*float(i));float other=depthAt(q);float w=1.-smoothstep(.08,.5,abs(other-z)/max(z,1.));blurred+=texture2D(base,q).rgb*w;weight+=w;}
@@ -103,11 +109,13 @@ function makeMaxRenderer(){
  renderer.setRenderTarget(hdr);renderer.render(scene,camera);
  quad.material=down;down.uniforms.src.value=hdr.texture;down.uniforms.stepUV.value.copy(uvStep).multiplyScalar(2.4);down.uniforms.threshold.value=1;renderer.setRenderTarget(bloom);renderer.render(screen,cam);
  down.uniforms.src.value=bloom.texture;down.uniforms.stepUV.value.set(2.2/bloom.width,2.2/bloom.height);down.uniforms.threshold.value=0;renderer.setRenderTarget(wide);renderer.render(screen,cam);
- quad.material=finish;finish.uniforms.tourMix.value=touring||CINE.on?1:0;finish.uniforms.focusMeters.value=Math.max(1,camera.position.distanceTo(root.position));finish.uniforms.wetness.value=surfaceWater;finish.uniforms.roadHeight.value=root.position.y-.89;finish.uniforms.clip.value.set(camera.near,camera.far);renderer.setRenderTarget(null);renderer.render(screen,cam);
+ const solarUV=finish.uniforms.solarUV.value;solarUV.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(camera.far*.8).add(camera.position).project(camera);solarUV.x=solarUV.x*.5+.5;solarUV.y=solarUV.y*.5+.5;
+ finish.uniforms.mistStrength.value=(1-night)*(.06+.26*fogBank+.07*cloudCover);
+ quad.material=finish;finish.uniforms.tourMix.value=touring||CINE.on||$('gfx').value==='6'?1:0;finish.uniforms.focusMeters.value=Math.max(1,camera.position.distanceTo(root.position));finish.uniforms.wetness.value=surfaceWater;finish.uniforms.roadHeight.value=root.position.y-.89;finish.uniforms.clip.value.set(camera.near,camera.far);renderer.setRenderTarget(null);renderer.render(screen,cam);
  };
 }
 let maxRenderer=null;
-function drawDrivingScene(){streamScenery();if($('gfx').value==='4'&&renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')){if(!maxRenderer)maxRenderer=makeMaxRenderer();maxRenderer();}else renderer.render(scene,camera);}
+function drawDrivingScene(){streamScenery();if(['4','6'].includes($('gfx').value)&&renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')){if(!maxRenderer)maxRenderer=makeMaxRenderer();maxRenderer();}else renderer.render(scene,camera);}
 
 const skyGeo = new T.SphereGeometry(900, 24, 16), sky = new T.Mesh(skyGeo, skyMat);sky.renderOrder=-10000;sky.frustumCulled=false;scene.add(sky);
 const envScene = new T.Scene(); envScene.add(new T.Mesh(skyGeo, skyMat));

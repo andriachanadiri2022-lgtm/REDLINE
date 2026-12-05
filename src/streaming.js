@@ -45,7 +45,7 @@ function streamScenery(){
     let n=0;
     for(const cell of batch.cells){
       const dx=cell.x-eye.x,dz=cell.z-eye.z;
-      const range=Math.min(camera.far,limit+cell.height*5)+70+cell.radius;
+      const range=Math.min(camera.far,source.userData.detailRange??Infinity,limit+cell.height*5)+70+cell.radius;
       if(dx*dx+dz*dz>range*range)continue;
       // Keep a generous rear margin for the sun shadow and nearby reflections.
       if(dx*streamDirection.x+dz*streamDirection.z < -125-cell.radius)continue;

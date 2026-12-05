@@ -6,13 +6,29 @@ await stage(76, 'Decoding vehicle textures');
 const vDecode = ([o, n, mt]) => {
   const blob = new Blob([VEHB.subarray(o, o + n)], { type: mt });
   const viaBmp = () => typeof createImageBitmap === 'function' ? createImageBitmap(blob, { premultiplyAlpha: 'none' }) : Promise.reject(new Error('no createImageBitmap'));
-  const viaImg = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image decode failed')); im.src = URL.createObjectURL(blob); });
+  const viaImg = () => new Promise((res, rej) => { const im = new Image(); const url = URL.createObjectURL(blob); im.onload = () => { URL.revokeObjectURL(url); res(im); }; im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image decode failed')); }; im.src = url; });
   const fallback = () => { $('msg').textContent = 'Vehicle texture failed to decode - using fallback'; const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#b8bcc4'; g.fillRect(0, 0, 4, 4); return c; };
   const timeout = new Promise(res => setTimeout(() => res(null), 10000));
   return Promise.race([viaBmp().catch(viaImg), timeout]).then(x => x || fallback(), fallback);
 };
-const VIMG = await Promise.all(VEHM.images.map(vDecode));
-const vTex = i => { const t = new T.Texture(VIMG[i]); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+const trafficTextures = new Map();
+const trafficFallback = document.createElement('canvas');
+trafficFallback.width = trafficFallback.height = 2;
+const fallbackContext = trafficFallback.getContext('2d');
+fallbackContext.fillStyle = '#c3c5c9'; fallbackContext.fillRect(0, 0, 2, 2);
+function vTex(i) {
+  if (trafficTextures.has(i)) return trafficTextures.get(i);
+  const t = new T.Texture(trafficFallback);
+  t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = 4; t.needsUpdate = true; t.userData.pendingImage = i;
+  trafficTextures.set(i, t); return t;
+}
+function requestTrafficTexture(texture) {
+  const index = texture?.userData.pendingImage;
+  if (index === undefined) return;
+  delete texture.userData.pendingImage;
+  vDecode(VEHM.images[index]).then(image => { texture.image = image; texture.needsUpdate = true; });
+}
 const vOpt = vTex(VEHM.opt), vGlass = new T.MeshStandardMaterial({ color: 0x0c1722, metalness: 0.7, roughness: 0.1, transparent: true, opacity: 0.8, depthWrite: false });
 const vLamp = new T.MeshBasicMaterial({ map: vOpt }), vStatic = new T.MeshStandardMaterial({ map: vOpt, roughness: 0.25, metalness: 0.1 });
 const vGeo = p => { const g = new T.BufferGeometry(), f = (o, C, n, nm) => new T.BufferAttribute(new C(VEHB.buffer, VEHB.byteOffset + o, p.n * n), n, nm);
@@ -103,13 +119,24 @@ const DRVM = {}, drvM = new T.Matrix4();
     const m = new T.InstancedMesh(geo, dMat, vCnt[k]); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); DRVM[k] = { m, off, geo, mat: dMat, i: 0 }; } }
 
 const vCol = (m, n, r, g = r, b = r) => { const a = m.instanceColor.array; a[n * 3] = r; a[n * 3 + 1] = g; a[n * 3 + 2] = b; };
+function behindTower(cameraPos, car, dx, dz, dist2) {
+  if (dist2 < 10000) return false;
+  for (const tower of superSpecs) {
+    const t = ((tower.x-cameraPos.x)*dx + (tower.z-cameraPos.z)*dz)/dist2;
+    if (t <= 0 || t >= .96) continue;
+    const y = cameraPos.y + (car.y+2-cameraPos.y)*t;
+    if (cameraPos.y >= .4 && car.y >= -.1 && y < 21 && Math.abs(cameraPos.x+t*dx-tower.x)<10*tower.fx && Math.abs(cameraPos.z+t*dz-tower.z)<10*tower.fz) return true;
+  }
+  return false;
+}
 function carDraw() {   // draws only cars within 240 m; every light is driven by what the AI is doing (headlights at night/rain, brake lights, turn signals, hazards when hit, flashing bars on emergency vehicles)
   const trafficRange=Math.min(camera.far,240+crowdD*160);
+  const direction=camera.getWorldDirection(new T.Vector3());
   const cp = camera.position, blink = (simT * 3.2) % 2 < 1, hOn = autoHeadlights(), dayB = 0.6 - night * 0.3;
   for (const k in VM) for (const q of VM[k]) q.i = 0;
   for (const k in DRVM) DRVM[k].i = 0;
   for (const c of cars) {
-    if(c.parked||c.wreck)continue;const dx = c.x - cp.x, dz = c.z - cp.z; if (dx * dx + dz * dz > trafficRange*trafficRange) continue;
+    if(c.parked||c.wreck)continue;const dx = c.x - cp.x, dz = c.z - cp.z; if (dx * dx + dz * dz > trafficRange*trafficRange || dx*direction.x+dz*direction.z < -32 || behindTower(cp,c,dx,dz,dx*dx+dz*dz)) continue;
     pq.setFromAxisAngle(Y,c.yaw+(sedanFlip(c.m)?Math.PI:0)); tm.compose(pv.set(c.x, c.y, c.z), pq, one);   // car, taxi and cop models face backwards: spin 180 deg (visual only)
     const sg = c.stun > 0 ? 2 : c.tn || c.changing ? c.sg : 0, brk = c.brk || c.stun > 0;
     { const dm = DRVM[c.m]; if (dm && dx * dx + dz * dz <= 8100) dm.m.setMatrixAt(dm.i++, drvM.multiplyMatrices(tm, dm.off)); }
@@ -125,7 +152,7 @@ function carDraw() {   // draws only cars within 240 m; every light is driven by
       else if (r === 'emB') vCol(m, n, ((simT * 6 + n) % 2 < 1) ? 0.25 : 3); }
   }
   for (const k in DRVM) { const d = DRVM[k]; d.m.count = d.i; d.m.visible = d.i > 0; d.m.instanceMatrix.needsUpdate = true; }
-  for (const k in VM) for (const q of VM[k]) { const m = q.m; m.count = q.i; m.visible = q.i > 0; m.instanceMatrix.needsUpdate = true; if (m.paint) m.paint.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  for (const k in VM) for (const q of VM[k]) { const m = q.m; m.count = q.i; if (q.i) requestTrafficTexture(m.material.map); m.visible = q.i > 0; m.instanceMatrix.needsUpdate = true; if (m.paint) m.paint.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 const peds = [];
 for (let i = 0; i < 1440; i++) {

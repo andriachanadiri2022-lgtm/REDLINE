@@ -15,6 +15,7 @@ function addRoad(id, points, width, options = {}) {
   for (let i = 0; i <= sampleCount; i++) {
     const t = i / sampleCount, center = curve.getPointAt(t);
     if (options.conform) center.y = terrainHeight(center.x, center.z) + (options.raise || 0.14);
+    if (options.heightAt) center.y = options.heightAt(t, center, center.y);
     const tangent = curve.getTangentAt(t).normalize(), horizontal = new T.Vector3(tangent.z, 0, -tangent.x).normalize();
     const bank = typeof options.bank === 'function' ? options.bank(t) : (options.bank || 0);
     if (options.conform && bank) center.y += Math.abs(Math.sin(bank)) * width / 2;
@@ -133,9 +134,25 @@ function markRoad(road, skip = () => false) {
   [[W, mkWhite], [Yl, mkYellow]].forEach(([a, m]) => { if (a.length) { const im = inst(g, m, a, null, false); im.frustumCulled = false; im.castShadow = false; } });
 }
 const cityRoadsX = [], cityRoadsZ = [];
+const cityRingLimit = coordinate => {
+  const cornerOffset = Math.max(0, Math.abs(coordinate) - 650);
+  return 650 + Math.sqrt(Math.max(0, 150 * 150 - cornerOffset * cornerOffset));
+};
+const cityGridHeight = (axis, limit) => (t, point, terrainY) => {
+  const edgeDistance = axis === 0
+    ? Math.min(point.z + limit, limit - point.z)
+    : Math.min(point.x + limit, limit - point.x);
+  const connectorDistance = Math.min(
+    Math.max(0, cbDist(point.x, point.z) - CB_W / 2),
+    Math.max(0, civicDistance(point.x, point.z) - 8.5),
+    Math.max(0, edgeDistance)
+  );
+  return lerp(0.17, terrainY, smoothStep(0, 48, connectorDistance));
+};
 for (let i = 0; i < RL.length; i++) {
-  cityRoadsX.push(addRoad('city-east-' + i, [[RL[i], 0, -HALF], [RL[i], 0, HALF]], 20, { conform: true, lanes: [-4.5, 4.5], ...cityCut(0, RL[i]) }));
-  cityRoadsZ.push(addRoad('city-north-' + i, [[-HALF, 0, RL[i]], [HALF, 0, RL[i]]], 20, { conform: true, lanes: [-4.5, 4.5], ...cityCut(1, RL[i]) }));
+  const limitX = cityRingLimit(RL[i]), limitZ = cityRingLimit(RL[i]);
+  cityRoadsX.push(addRoad('city-east-' + i, [[RL[i], 0, -limitX], [RL[i], 0, limitX]], 20, { conform: true, heightAt: cityGridHeight(0, limitX), lanes: [-4.5, 4.5], ...cityCut(0, RL[i]) }));
+  cityRoadsZ.push(addRoad('city-north-' + i, [[-limitZ, 0, RL[i]], [limitZ, 0, RL[i]]], 20, { conform: true, heightAt: cityGridHeight(1, limitZ), lanes: [-4.5, 4.5], ...cityCut(1, RL[i]) }));
 }
 const cityBoulevard = addRoad('city-boulevard', CB_PTS.map(p => [p.x, 0.17, p.z]), CB_W, { closed: true, samples: 520, collisionSegments: 520, lanes: [-CB_W / 4, CB_W / 4], material: offsetMat(-3) });
 const civicRoad=addRoad('city-crescent',civicPath,17,{closed:true,samples:210,collisionSegments:130,material:offsetMat(-5)});

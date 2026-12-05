@@ -477,9 +477,15 @@ setCar = function (c) {
   LMH = null; bodyG.children.forEach(o => o.visible = false);   // procedural + old Le Mans body off: the model brings its own, interior included
   const g = new T.Group(), swg = new T.Group(); swg.position.set(MCD.spec.swc[0], MCD.spec.swc[1], MCD.spec.swc[2]); g.add(swg); bodyG.add(g);
   wheels.forEach(w => { w.spin.children.forEach(o => o.visible = false); w.piv.children.forEach(o => { if (o !== w.spin) o.visible = false; }); w.mc = new T.Group(); w.spin.add(w.mc); });
-  MCD.parts.forEach(p => { const m = new T.Mesh(mcGeo(p), mcMat(p)); m.castShadow = !!p[9]; (p[3] === 'sw' ? swg : p[2] < 0 ? g : wheels[p[2]].mc).add(m); });
+  MCD.parts.forEach(p => { const m = new T.Mesh(p[0]===23?instrumentGlass(mcGeo(p)):mcGeo(p),p[0]===23?DASH.mat:mcMat(p)); m.castShadow = !!p[9]; (p[3] === 'sw' ? swg : p[2] < 0 ? g : wheels[p[2]].mc).add(m); });
   MCC = { g, sw: swg }; try { RF.key = ''; } catch (e) { } wheelRig.visible = false;
 };
+function instrumentGlass(geometry){
+ const pos=geometry.attributes.position,uv=new Float32Array(pos.count*2),bounds=[new T.Box3(),new T.Box3()],p=new T.Vector3();
+ for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i);bounds[Number(p.x>.12)].expandByPoint(p);}
+ for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i);const b=bounds[Number(p.x>.12)];uv[2*i]=(b.max.x-p.x)/Math.max(.001,b.max.x-b.min.x);uv[2*i+1]=(p.y-b.min.y)/Math.max(.001,b.max.y-b.min.y);}
+ geometry.setAttribute('uv',new T.BufferAttribute(uv,2));return geometry;
+}
 function mcTick() { if (!MCC) return; MCC.sw.quaternion.setFromAxisAngle(MC_AX, sw.rotation.z); mcPaint.color.copy(paint.color); }
 
 async function loadMustangModel() {

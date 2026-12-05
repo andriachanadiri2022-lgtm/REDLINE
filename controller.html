@@ -115,6 +115,8 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
 #acc{border-bottom-color:#68d7b4}
 #brk{border-bottom-color:#f17b6c}
 .pedal.on span{color:#fff;text-shadow:0 0 9px currentColor}
+</style><style>.pedal{color:inherit;cursor:pointer;padding-top:0;touch-action:none;user-select:none;--travel:0}.pedal>*{pointer-events:none}.pedal i{transform:translateY(calc(var(--travel)*5px))}.pedal::after{content:attr(data-percent);position:absolute;top:8px;right:8px;font:700 11px monospace;color:white}body{overscroll-behavior:none}
+@media(orientation:portrait){.app{inset:0;width:100vw;height:100dvh;transform:none;grid-template-columns:1fr 1fr;grid-template-rows:32px minmax(0,.75fr) minmax(0,1fr) 48px;grid-template-areas:"stat stat" "wheel mid" "pedals pedals" "actions gears"}.pedals{grid-template-rows:36px minmax(0,1fr)}}
 </style></head><body>
 <div class="app" id="app">
  <div class="stat"><div class="logo">RED<span>LINE</span></div><div><span id="car">—</span> · CAM <b id="cam">—</b></div><div id="conn"><i id="dot"></i><span id="ctxt">CONNECTING</span></div><button id="settingsOpen" type="button">SETUP</button></div>
@@ -135,8 +137,8 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
  </div>
  <div class="pedals">
   <button class="btn hb" id="hb">DRIFT / HANDBRAKE</button>
-  <div class="pedal" id="brk"><div class="fill"></div><i></i><span>BRAKE</span></div>
-  <div class="pedal" id="acc"><div class="fill"></div><i></i><span>THROTTLE</span></div>
+  <button type="button" class="pedal" id="brk"><div class="fill"></div><i></i><span>BRAKE</span></button>
+  <button type="button" class="pedal" id="acc"><div class="fill"></div><i></i><span>THROTTLE</span></button>
  </div>
 </div>
 <div id="pz">PAUSED · RESUME ON LAPTOP</div>
@@ -166,7 +168,7 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
     <label class="settingRange"><span>Master volume <output data-out="vol">70%</output></span><input type="range" min="0" max="100" step="1" value="70" data-setting="vol"></label>
    </section>
    <section class="settingsGroup"><h3>GRAPHICS</h3>
-    <label class="settingRow">Quality preset<select data-setting="gfx"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Ultra Maxx</option><option value="5">Custom</option></select></label>
+    <label class="settingRow">Quality preset<select data-setting="gfx"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option><option value="4">Extreme</option><option value="6">Cinematic</option><option value="5">Custom</option></select></label>
     <label class="settingRow">Automatic quality<input type="checkbox" data-setting="auto" checked></label>
     <label class="settingRange"><span>Resolution scale <output data-out="rs">1.00×</output></span><input type="range" min=".5" max="2" step=".05" value="1" data-setting="rs"></label>
     <label class="settingRange"><span>View distance <output data-out="vd">1300 m</output></span><input type="range" min="300" max="4000" step="100" value="1300" data-setting="vd"></label>
@@ -176,10 +178,10 @@ body{background:#101417;color:#e7eceb;font-family:Barlow,"Arial Narrow",Arial,sa
     <label class="settingRow">Anisotropic filtering<select data-setting="ani"><option value="1">1×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option><option value="32">32×</option></select></label>
    </section>
    <section class="settingsGroup"><h3>WORLD</h3>
-    <label class="settingRow">Weather<select data-setting="weather"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option></select></label>
+    <label class="settingRow">Weather<select data-setting="weather"><option value="dynamic">Dynamic</option><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="fog">Fog</option></select></label>
     <label class="settingRow">Time<select data-setting="time"><option value="cycle">Day/night cycle</option><option value=".27">Morning</option><option value=".53">Afternoon</option><option value=".73">Sunset</option><option value=".92">Night</option></select></label>
     <label class="settingRow">Traffic<select data-setting="traffic"><option value="0">Empty</option><option value=".35">Light</option><option value=".7">Normal</option><option value="1">Busy</option></select></label>
-    <label class="settingRow">Destination<select id="trackSelect"><option>City</option><option>Foundry Row</option><option>Mill Road</option><option>Crescent Quarter</option><option>Circuit</option><option>Airport</option><option>Stadium</option><option>Harbor</option><option>Coast Road</option><option>North Peak</option><option>West Peak</option><option>South-West Peak</option><option>East Peak</option></select></label>
+    <label class="settingRow">Destination<select id="trackSelect"><option>City</option><option>Foundry Row</option><option>Mill Road</option><option>Forest Trail</option><option>Crescent Quarter</option><option>Circuit</option><option>Airport</option><option>Stadium</option><option>Harbor</option><option>Coast Road</option><option>North Peak</option><option>West Peak</option><option>South-West Peak</option><option>East Peak</option></select></label>
     <div class="settingActions"><button type="button" id="trackApply">SWITCH TRACK</button></div>
     <p style="margin:8px 0 0;color:#aab8b6;font:9px/1.4 monospace">Switching tracks resets your car to that location. Stop first.</p>
    </section>
@@ -224,7 +226,7 @@ function overlay(on,msg,btn,spin){$('ov').classList.toggle('on',on);if(msg!=null
 function setConn(){const c=$('conn');let cl='',tx;
  if(!linked){tx=stop?'OFFLINE':'RECONNECTING'}else if(!gameUp){cl='warn';tx='WAITING FOR GAME'}else{cl='ok';tx='CONNECTED'+(rtt?' · '+rtt+' MS':'')}
  c.className=cl;$('ctxt').textContent=tx;}
-function releaseAll(){S.s=0;S.a=0;S.b=0;S.h=0;S.k=0;drag=null;['acc','brk'].forEach(i=>setPedal(i,0));['hb','hornB'].forEach(i=>$(i).classList.remove('on'));$('wheelBox').dataset.d='';}
+function releaseAll(){pedalOwners.clear();S.s=0;S.a=0;S.b=0;S.h=0;S.k=0;drag=null;['acc','brk'].forEach(i=>setPedal(i,0));['hb','hornB'].forEach(i=>$(i).classList.remove('on'));$('wheelBox').dataset.d='';}
 function connect(){
  if(stop)return;clearTimeout(rt);
  if(!token){overlay(true,'Scan the QR code in the REDLINE pause menu (Esc → PHONE) with your iPhone camera.',false,false);return}
@@ -297,13 +299,27 @@ wb.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;const a=angOf
 const wEnd=e=>{if(e.pointerId!==drag)return;drag=null;wb.dataset.d='';S.s=0;send(true)};
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>wb.addEventListener(n,wEnd));
 /* ---------- pedals ---------- */
-function setPedal(id,v){const el=$(id);el.querySelector('.fill').style.height=(v*100)+'%';el.classList.toggle('on',v>0);if(id==='acc')S.b=v;else S.a=v}
-function pedal(id){const el=$(id);let pid=null;
- const val=e=>{const r=el.getBoundingClientRect(),rel=matchMedia("(orientation:portrait)").matches?1-(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;return +clamp(rel,0,1).toFixed(2)};   // pressure increases toward the pedal's lower edge
- el.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;el.setPointerCapture(pid);setPedal(id,val(e));send(true);e.preventDefault()});
- el.addEventListener('pointermove',e=>{if(e.pointerId===pid){setPedal(id,val(e));send(false)}});
- const up=e=>{if(e.pointerId!==pid)return;pid=null;setPedal(id,0);send(true)};['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,up));}
-pedal('acc');pedal('brk');
+const pedalOwners=new Map();
+function setPedal(id,value){
+ const el=$(id), percent=Math.round(value*100);
+ S[id==='acc'?'a':'b']=value;
+ el.querySelector('.fill').style.height=percent+'%';
+ el.style.setProperty('--travel',value);el.dataset.percent=percent+'%';el.classList.toggle('on',value>0);
+}
+for(const id of ['acc','brk']){
+ const el=$(id);
+ const pressure=e=>{const r=el.getBoundingClientRect();return clamp((r.bottom-e.clientY)/r.height,0,1);};
+ el.onpointerdown=e=>{if(pedalOwners.has(id)||e.button!==0)return;e.preventDefault();pedalOwners.set(id,e.pointerId);el.setPointerCapture(e.pointerId);setPedal(id,pressure(e));send(true);};
+ el.onpointermove=e=>{if(pedalOwners.get(id)!==e.pointerId)return;setPedal(id,pressure(e));send(false);};
+ const release=e=>{if(pedalOwners.get(id)!==e.pointerId)return;pedalOwners.delete(id);setPedal(id,0);send(true);};
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,release);
+ setPedal(id,0);
+}
+// Touch browsers may retarget an edge contact to the adjacent handbrake.
+document.addEventListener('pointerdown',e=>{
+ const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pedal');
+ if(hit && !hit.contains(e.target)){e.stopPropagation();hit.onpointerdown(e);}
+},true);
 /* ---------- momentary buttons ---------- */
 function hold(id,key){const el=$(id);let pid=null;el.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;el.setPointerCapture(pid);S[key]=1;el.classList.add('on');send(true);e.preventDefault()});
  const up=e=>{if(e.pointerId!==pid)return;pid=null;S[key]=0;el.classList.remove('on');send(true)};['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,up));}

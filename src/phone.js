@@ -148,7 +148,7 @@ function makeQR(text, ecc) {
       if (!number(bounds[0], bounds[1])) return fail('Value is outside the allowed range.');
       set(({ cd: 'cd', ch: 'ch', vol: 'vol', rs: 'rs', vd: 'vd', cdn: 'cdn' })[k], v);
     } else if (k === 'gfx' || k === 'shd' || k === 'rfl' || k === 'ani') {
-      const valid = k === 'ani' ? [1, 4, 8, 16, 32].includes(v) : Number.isInteger(v) && v >= 0 && v <= (k === 'gfx' ? 5 : 4);
+      const valid = k === 'ani' ? [1, 4, 8, 16, 32].includes(v) : Number.isInteger(v) && v >= 0 && v <= (k === 'gfx' ? 6 : 4);
       if (!valid) return fail('Unknown graphics option.');
       set(({ gfx: 'gfx', shd: 'shd', rfl: 'rfl', ani: 'ani' })[k], v);
     } else if (k === 'carStep') {

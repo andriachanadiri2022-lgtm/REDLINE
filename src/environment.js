@@ -48,8 +48,9 @@ for (let i = 0; i < RAIN.n; i++) { RD[3 * i] = (Math.random() - 0.5) * 44; RD[3 
 const rainGeo = new T.BufferGeometry(); rainGeo.setAttribute('position', new T.BufferAttribute(RP, 3)); rainGeo.setDrawRange(0, 0);
 const rainMesh = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: 0xb8cadb, transparent: true, opacity: 0.4, depthWrite: false, fog: false })); rainMesh.frustumCulled = false; rainMesh.visible = false; scene.add(rainMesh);
 const RAIN_GRAY = new T.Color(); let rainAu = null;
+let stormCountdown=7,lightning=0,fogBank=0,thunderDelay=-1;
 let cloudCover=0,weatherAge=0,weatherFront=0;
-const weatherSequence=['clear','cloudy','rain','cloudy'];
+const weatherSequence=['clear','cloudy','rain','storm','cloudy','fog'];
 function applyTimeChoice(){
   if(touring)return;
   const value=$('timeChoice').value;
@@ -64,14 +65,14 @@ function weatherTarget(dt){
     if(weatherAge>=85){weatherAge-=85;weatherFront=(weatherFront+1)%weatherSequence.length;}
     mode=weatherSequence[weatherFront];
   }
-  RAIN.on=mode==='rain';
+  RAIN.on=mode==='rain'||mode==='storm';
   return mode;
 }
 addEventListener('keydown', e => {
   if (!inMenu && !e.repeat && e.code==='KeyT') $('weatherChoice').value=RAIN.on?'clear':'rain';
 });
 function weatherStep(dt) {
-  stepLandmarks(performance.now()*.001);
+  islandLife(dt);stepLandmarks(performance.now()*.001);
   const tt = performance.now() / 1000; tideClock.value=tt; skyMat.uniforms.uT.value = tt; seaN.offset.set(tt * 0.004, tt * 0.0025);
   for (let i = 0; i < airportWindsocks.length; i++) {
     const sock = airportWindsocks[i];
@@ -86,7 +87,15 @@ function weatherStep(dt) {
     buoy.rotation.z = .07 * Math.sin(tt * .84 + i); buoy.rotation.x = .05 * swell;
   }
   const weather=weatherTarget(dt);
-  const targetCover=weather==='rain'?1:weather==='cloudy'?.8:0;
+  fogBank+=((weather==='fog'?1:0)-fogBank)*(1-Math.exp(-dt*.7));
+  if(weather==='storm'){stormCountdown-=dt;if(stormCountdown<=0){lightning=1;stormCountdown=9+Math.random()*17;thunderDelay=.8+Math.random()*2;}}
+  lightning*=Math.exp(-dt*8);
+  if(thunderDelay>=0 && (thunderDelay-=dt)<0 && A && !inMenu){
+    const ctx=A.ctx,noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),t=ctx.currentTime;
+    noise.buffer=A.nb;noise.loop=true;filter.type='lowpass';filter.frequency.value=140;gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.7,t+.18);gain.gain.exponentialRampToValueAtTime(.001,t+3);
+    noise.connect(filter);filter.connect(gain);gain.connect(A.out);noise.start();noise.stop(t+3.1);
+  }
+  const targetCover=RAIN.on?1:weather==='cloudy'?.8:0;
   cloudCover+=(targetCover-cloudCover)*(1-Math.exp(-dt*.36));
   skyMat.uniforms.uCover.value=cloudCover;
   RAIN.k += ((RAIN.on ? 1 : 0) - RAIN.k) * Math.min(1, dt * 0.6); if (RAIN.k < 0.005 && !RAIN.on) RAIN.k = 0; const k = RAIN.k; surfaceWater += (k - surfaceWater) * (1 - Math.exp(-dt * (k > surfaceWater ? 0.7 : 0.09)));
@@ -95,7 +104,7 @@ function weatherStep(dt) {
     s.connect(f); f.connect(g); g.connect(A.out); s2.connect(f2); f2.connect(g2); g2.connect(A.out); s.start(); s2.start(0, 0.7); rainAu = { g, g2 }; }
   if (rainAu) { const now = A.ctx.currentTime, m = inMenu ? 0 : k; rainAu.g.gain.setTargetAtTime(m * 0.18 + (inMenu ? 0 : Math.min(Math.abs(st.fwd) / 40, 1) * surfaceWater * 0.28), now, 0.3); rainAu.g2.gain.setTargetAtTime(m * 0.35, now, 0.3); }
   RAIN.far=camera.far/1.1;
-  scene.fog.far=RAIN.far*(1-.24*cloudCover-.28*k);
+  scene.fog.far=RAIN.far*(1-.24*cloudCover-.28*k)*(1-.80*fogBank);
   scene.fog.near=scene.fog.far*(.40-.19*k);
   sun.intensity*=1-.66*cloudCover;
   hemi.intensity*=1-.11*cloudCover;
@@ -103,6 +112,7 @@ function weatherStep(dt) {
   scene.fog.color.lerp(RAIN_GRAY,.68*cloudCover);
   skyMat.uniforms.uTop.value.lerp(RAIN_GRAY,.78*cloudCover);
   skyMat.uniforms.uHor.value.lerp(RAIN_GRAY,.82*cloudCover);
+  hemi.intensity+=lightning*2.7;sun.intensity+=lightning*4;skyMat.uniforms.uHor.value.addScalar(lightning*.7);scene.fog.color.addScalar(lightning*.42);
   RAIN.wet=k>0;
   if(!RAIN.wet){rainMesh.visible=false;roadSurfaceMat.color.copy(RAIN.rc);roadSurfaceMat.envMapIntensity=1;return;}
   roadSurfaceMat.roughness = lerp(RAIN.rb, 0.28, k); roadSurfaceMat.envMapIntensity = 1 + 1.2 * k; roadSurfaceMat.color.copy(RAIN.rc).multiplyScalar(1 - 0.3 * k);

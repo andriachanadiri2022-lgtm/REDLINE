@@ -1,3 +1,4 @@
+const cottagePropSites=[], lookoutPropSites=[];
 await stage(60, 'Loading 3D models');
 //@@HLPURE_BEGIN
 const HL = { cx: -1120, cz: -1075, R: 40 };
@@ -91,6 +92,7 @@ function hlPlan() {
   // A two-lane farm road through the southern foothills rejoins the main highway.
   road('country-mill',10, [[-260,940],[-385,1010],[-436,1120],[-385,1230],[-268,1300],[-216,1365]],
     {from:'hwy-south',to:'hwy-south',houses:true,lamps:false,grade:.085});
+  road('forest-trail',6.8,[[-385,1010],[-510,1070],[-570,1190],[-515,1250],[-385,1230]],{from:'country-mill',to:'country-mill',lamps:false,grade:.10});
   return R;
 }
 function hlLots(roads, rng, extra = []) {
@@ -252,6 +254,10 @@ function hlTunnelSpots(road) {
         railings.push(LM(l,0,y+.9*f,z,sp.w*.5*f,.09*f,.09*f));
         for(let i=-2;i<=2;i++)railings.push(LM(l,i*sp.w*.12*f,y+.45*f,z,.08*f,.9*f,.08*f));
       }
+      // Keep a clear entrance, with small yard objects tucked beside the front wall.
+      const side=(v%2?1:-1)*sp.w*f*.35,front=sp.d*f/2+.68;
+      const spot=LM(l,side,0,front).elements;
+      cottagePropSites.push({x:spot[12],y:Math.max(l.base,terrainMesh(spot[12],spot[14])),z:spot[14],yaw:l.yaw,v});
       houseCollider(l, sp, f);
     });
   });
@@ -294,7 +300,7 @@ function hlTunnelSpots(road) {
       const bases = feet.map(([px,pz]) => terrainMesh(px,pz));
       const floor = Math.max(...bases,center.y-.12)+.30;
       if (floor-Math.min(...bases)>12 || floor-center.y>2.8) continue;
-      overlooks.push({x,z});
+      overlooks.push({x,z});const [ox,oz]=local(2.65,1.35);lookoutPropSites.push({x:ox,y:floor,z:oz,yaw:angle});
       function part(list,u,h,v,w,d,l) {
         const [px,pz] = local(u,v);
         list.push(M4(px,floor+h,pz,w,d,l,angle));
@@ -349,7 +355,7 @@ function hlTunnelSpots(road) {
     return mat;
   }
   const pines = [], broad = [], bushes = [], tufts = [], rocks = []; let tries = 0;
-  while ((pines.length + broad.length < 8000) && tries++ < 135000) {
+  while ((pines.length + broad.length < 9800) && tries++ < 135000) {
     const x = (hr() - 0.5) * 4600, z = (hr() - 0.5) * 4600, box = Math.max(Math.abs(x), Math.abs(z)); if (SEA(x, z) || Math.hypot(x - VX, z - VZ) < 430 || inGridStrip(x, z, 13) || cbDist(x, z) < CB_W / 2 + 9) continue;
     const g = terrainHeight(x, z); if (g < 1.5 || g > 108) continue;
     const e = 6, sl = Math.max(Math.abs(terrainHeight(x + e, z) - g), Math.abs(terrainHeight(x, z + e) - g)) / e; if (sl > 0.65) continue;
@@ -402,10 +408,19 @@ function hlTunnelSpots(road) {
     geometry.setIndex(indices); geometry.computeVertexNormals();
     return geometry;
   }
+  const blooms=[], bloomColors=[];
+  for(let i=0;i<bushes.length;i+=4){
+    const b=bushes[i];for(let j=0;j<9;j++){
+      const a=j*2.4+i*.71,r=.8+.24*j,x=b.x+r*Math.cos(a),z=b.z+r*Math.sin(a),y=terrainMesh(x,z);
+      if(roadInfo(x,z,y).bad)continue;
+      blooms.push(M4(x,y+.21,z,.12,.09,.12,a));bloomColors.push([0xf4d56b,0xbbb2f3,0xe6e2c6][i%3]);
+    }
+  }
+  if(blooms.length)inst(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:.87}),blooms,bloomColors,false);
   const gcol = () => new T.Color().setHSL(.31 + hr() * .055, .24 + hr() * .12, .12 + hr() * .09);
   if (pines.length) {
     inst(new T.CylinderGeometry(.22, .34, 3.5, 6), new T.MeshStandardMaterial({ color: 0x594939, roughness: 1 }), pines.map(t => M4(t.x, t.g + 1.75 * t.s, t.z, t.s, t.s, t.s)), null);
-    inst(spruceCrown(), new T.MeshStandardMaterial({ roughness: .96, flatShading: true, vertexColors: true }), pines.map(t => M4(t.x, t.g, t.z, t.s, t.s, t.s, t.r)), pines.map(gcol));
+    inst(spruceCrown(), windGrass(new T.MeshStandardMaterial({ roughness: .96, flatShading: true, vertexColors: true })), pines.map(t => M4(t.x, t.g, t.z, t.s, t.s, t.s, t.r)), pines.map(gcol));
   }
   if (broad.length) {
     inst(new T.CylinderGeometry(.22, .32, 4, 6), new T.MeshStandardMaterial({ color: 0x5b493e, roughness: 1 }), broad.map(t => M4(t.x, t.g + 2 * t.s, t.z, t.s, t.s, t.s)), null);
@@ -416,7 +431,7 @@ function hlTunnelSpots(road) {
       vertices.setXYZ(i, x * bulge + .22 * y, y * bulge, z * bulge);
     }
     crown.computeVertexNormals();
-    inst(crown, new T.MeshStandardMaterial({ roughness: .94, map: leafTex }), broad.map(t => M4(t.x, t.g + 5.1 * t.s, t.z, t.s * 1.14, t.s * (.92 + (t.r % 1) * .3), t.s, t.r)), broad.map(t => new T.Color().setHSL(.205 + .1 * vnoise(t.x / 240, t.z / 240), .32, .19 + hr() * .11)));
+    inst(crown, windGrass(new T.MeshStandardMaterial({ roughness: .94, map: leafTex })), broad.map(t => M4(t.x, t.g + 5.1 * t.s, t.z, t.s * 1.14, t.s * (.92 + (t.r % 1) * .3), t.s, t.r)), broad.map(t => new T.Color().setHSL(.205 + .1 * vnoise(t.x / 240, t.z / 240), .32, .19 + hr() * .11)));
   }
   if (bushes.length) inst(new T.IcosahedronGeometry(0.9, 0), new T.MeshStandardMaterial({ roughness: 1, flatShading: true, map: leafTex }), bushes.map(b => M4(b.x, b.g + 0.35 * b.s, b.z, b.s * 1.3, b.s * 0.8, b.s * 1.3)), bushes.map(() => new T.Color().setHSL(0.24 + hr() * 0.08, 0.4, 0.2 + hr() * 0.1)));
   if (rocks.length) inst(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0x77716a, roughness: 1, flatShading: true }), rocks.map(r => M4(r.x, r.g + r.s * 0.2, r.z, r.s, r.s * 0.75, r.s * 1.1, r.r)), null);
